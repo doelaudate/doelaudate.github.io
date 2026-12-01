@@ -51,6 +51,15 @@ body.nm-zeile .notes{display:block}
 .notectl select{background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .4rem;font-size:.74rem}
 #sheet{display:none;margin:0 .6rem 1rem;background:#f7f2e8;border-radius:10px;padding:.5rem .3rem;color:#1a1714}
 body.nm-blatt #sheet{display:block}
+/* Notenblatt-Ansicht: Seite fest (Kopf + Noten-Steuerung oben bleiben sichtbar), nur das Notenblatt scrollt - automatisch mit */
+body.nm-blatt{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:0!important}
+body.nm-blatt .hdr{position:static;flex-shrink:0}
+body.nm-blatt .hint{display:none}
+body.nm-blatt .mixer,body.nm-blatt .notectl{flex-shrink:0}
+body.nm-blatt.mix-hide .mixer{display:none}
+body.nm-blatt #sheet{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;margin-bottom:calc(var(--trh,280px) + 8px)}
+.mixbtn{display:none;background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .55rem;font-size:.72rem;cursor:pointer}
+body.nm-blatt .mixbtn{display:inline-block}
 #sheet .notline{border-radius:8px;padding:.15rem 0;cursor:pointer}
 #sheet .notline.cur{background:#efe3c8}
 #sheet .sheetinfo{font-size:.66rem;color:#6b6152;padding:0 .5rem .3rem}
@@ -88,7 +97,8 @@ body.has-lyr .lyr{display:block}
 </div>
 <div class="notectl" id="notectl">🎼 Noten
   <select id="notesMode"><option value="blatt">ganzes Notenblatt</option><option value="zeile">mitlaufende Zeile (im Spieler)</option><option value="aus">aus</option></select>
-  Stimme <select id="notesSel"></select></div>
+  Stimme <select id="notesSel"></select>
+  <button class="mixbtn" id="mixBtn" type="button">🎚 Regler</button></div>
 <div id="sheet"><div class="sheetinfo">Tipp: Note antippen = von dort abspielen</div><div id="sheetBox"></div></div>
 <div class="hint">Tipp: Stelle deine eigene Stimme laut und die anderen leise – oder „Solo" für nur deine Stimme. Mit „Tempo" kannst du langsamer üben.</div>
 
@@ -373,7 +383,8 @@ function notBuildSet(name){ // name = 'blatt' | 'zeile'
 function notBuildAll(){ if(!window.ABCJS||!notVoice||!NOT) return; notGen++; notSets={}; document.getElementById('sheetBox').innerHTML=''; document.getElementById('notesBox').innerHTML='';
   if(notMode==='blatt') notBuildSet('blatt'); else if(notMode==='zeile') notBuildSet('zeile'); notPad(); }
 function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); document.getElementById('notesSel').value=k; if(window.ABCJS) notBuildAll(); }
-let notUserScroll=0; window.addEventListener('touchmove',()=>notUserScroll=Date.now(),{passive:true}); window.addEventListener('wheel',()=>notUserScroll=Date.now(),{passive:true});
+// Selbst im Notenblatt gescrollt? -> 3 s nicht automatisch mitscrollen (nur echte Finger-/Mausbewegung im Notenblatt zaehlt)
+let notUserScroll=0; (function(){ const sh=document.getElementById('sheet'); if(!sh) return; ['touchmove','wheel'].forEach(ev=>sh.addEventListener(ev,()=>notUserScroll=Date.now(),{passive:true})); })();
 function showNotes(t,force){
   if(!NOT||!window.ABCJS||!notVoice) return; const set=notSets[notMode]; if(!set||!set.lines.length) return;
   const beat=t*SONG.bpm/60; let b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); if(b<0) b=notBars.length-1;
@@ -381,8 +392,9 @@ function showNotes(t,force){
   if(li!==set.shown||force){ const old=set.lines[set.shown]; notRenderLine(set,L);
     if(notMode==='zeile'){ if(old) old.div.style.display='none'; L.div.style.display='block'; document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; notPad(); }
     else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
-      if(Date.now()-notUserScroll>4000){ const tr=document.querySelector('.transport'); const free=window.innerHeight-(tr?tr.offsetHeight:0); const r=L.div.getBoundingClientRect();
-        if(r.top<70||r.bottom>free-10) window.scrollTo({top:window.scrollY+r.top-Math.max(70,free*0.25),behavior:force?'auto':'smooth'}); } }
+      // aktuelle Zeile im Notenblatt oben halten (eine Zeile davor bleibt sichtbar)
+      if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); const prev=set.lines[li-1];
+        const top=(prev?prev.div.offsetTop+prev.div.offsetHeight*0.35:L.div.offsetTop)-8; sh.scrollTo({top:Math.max(0,top),behavior:force?'auto':'smooth'}); } }
     set.shown=li; }
   const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===set.curEl) return;
   const col=(SONG.voices.find(v=>v.key===notVoice)||{}).color||'#c0392b';
@@ -390,7 +402,8 @@ function showNotes(t,force){
   set.curEl=el; if(el) el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
 }
 // Platz unten = tatsaechliche Hoehe des Spielers (+Rand) -> Regler und Noten werden nie verdeckt
-function notPad(){ const tr=document.querySelector('.transport'); if(tr) document.body.style.paddingBottom=(tr.offsetHeight+16)+'px'; }
+function notPad(){ const tr=document.querySelector('.transport'); if(!tr) return; document.documentElement.style.setProperty('--trh',tr.offsetHeight+'px');
+  if(notMode==='blatt') document.body.style.paddingBottom=''; else document.body.style.paddingBottom=(tr.offsetHeight+16)+'px'; }
 if(window.ResizeObserver){ const tr=document.querySelector('.transport'); if(tr) new ResizeObserver(notPad).observe(tr); }
 window.addEventListener('load',notPad); setTimeout(notPad,300);
 (function initNotes(){
@@ -400,6 +413,10 @@ window.addEventListener('load',notPad); setTimeout(notPad,300);
   const ms=document.getElementById('notesMode'); ms.value=notMode;
   const applyMode=()=>{ document.body.classList.toggle('nm-zeile',notMode==='zeile'); document.body.classList.toggle('nm-blatt',notMode==='blatt'); notBuildAll(); notPad(); };
   ms.onchange=e=>{ notMode=e.target.value; try{ localStorage.setItem('sc_notes_mode',notMode); }catch(_){} applyMode(); };
+  // Regler im Notenblatt ein-/ausklappen (auf kleinen Bildschirmen zuerst eingeklappt, damit die Noten Platz haben)
+  let mixHide=window.innerHeight<900; try{ const m=localStorage.getItem('sc_mix_hide'); if(m!==null) mixHide=m==='1'; }catch(_){}
+  const mb=document.getElementById('mixBtn'); const applyMix=()=>{ document.body.classList.toggle('mix-hide',mixHide); mb.textContent=mixHide?'🎚 Regler zeigen':'🎚 Regler ausblenden'; };
+  mb.onclick=()=>{ mixHide=!mixHide; try{ localStorage.setItem('sc_mix_hide',mixHide?'1':'0'); }catch(_){} applyMix(); setTimeout(()=>showNotes(currentTime(),true),50); }; applyMix();
   const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('');
   sel.onchange=e=>{ notSet(e.target.value); if(LYRV[e.target.value]) setFollow(e.target.value); };
   notVoice=follow||SONG.voices[0].key; notBars=notPrep(notVoice); sel.value=notVoice;
