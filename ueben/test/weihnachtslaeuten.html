@@ -318,7 +318,9 @@ function lyrTok(w){ if(w==null) return '*'; if(w==='_') return '_'; return Strin
 function notBuild(k,from,to){
   const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr); const CL=notClef(k);
   let curF=notBars[from].fx, keyAlt=keyAltOf(curF), curM=notMeter(notBars[from].mlen);
-  let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; const list=[]; const w=[];
+  // Taktangabe nur am Liedanfang oder bei Taktwechsel zeigen (wie im Notenblatt), sonst M:none
+  const showM = from===0 || notMeter(notBars[from-1].mlen)!==curM;
+  let abc='X:1\nL:1/16\nM:'+(showM?curM:'none')+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; const list=[]; const w=[];
   let on=notBars[from].on0, tie=notBars[from].tie0, slur=false;
   for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b];
     if(bar.fx!==curF){ curF=bar.fx; keyAlt=keyAltOf(curF); abc+='[K:'+KEYN[curF+6]+' clef='+CL.c+'] '; }
