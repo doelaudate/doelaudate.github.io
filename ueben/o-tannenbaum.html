@@ -45,12 +45,12 @@ input.vsl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;cursor:poin
 .loopbtn.on{background:#1a3a2a;color:#50d090;border-color:#2a5a3a}
 .hint{font-size:.68rem;color:var(--muted);padding:0 1rem 1rem;line-height:1.5}
 body.has-lyr{padding-bottom:12.5rem}
-body.has-notes{padding-bottom:20rem}
+body.has-notes{padding-bottom:24rem}
 .notes{display:none;margin:0 0 .55rem;background:#f7f2e8;border-radius:10px;padding:.3rem .4rem .1rem;color:#1a1714}
 body.has-notes .notes{display:block}
 .notestop{display:flex;justify-content:space-between;align-items:center;font-size:.64rem;color:#6b6152;text-transform:uppercase;letter-spacing:.06em;padding:0 .2rem}
 .notestop select{background:#fff;border:1px solid #cfc5b3;color:#1a1714;border-radius:6px;padding:.15rem .3rem;font-size:.68rem}
-#notesBox{min-height:88px}
+#notesBox{min-height:110px}
 #notesBox svg{display:block}
 .notesbtn{width:auto!important;padding:0 .6rem!important;font-size:.72rem}
 .lyr{display:none;padding:.15rem 0 .65rem;border-bottom:1px solid var(--bd);margin-bottom:.6rem}
@@ -161,9 +161,10 @@ function audioPlay(){
   Object.values(AUD).forEach(el=>{ el.playbackRate=tempo; try{ el.currentTime=startOffset; }catch(e){} el.play().catch(()=>{}); });
 }
 function audioPause(){ Object.values(AUD).forEach(el=>el.pause()); }
-function audioSync(){   // Spuren gemeinsam halten (Abweichung > 40 ms nachziehen)
+let lastSync=0;
+function audioSync(){ const nw=performance.now(); if(nw-lastSync<500) return; lastSync=nw;   // Spuren gemeinsam halten (Abweichung > 40 ms nachziehen)
   if(!audRef) return; const t=audRef.currentTime;
-  Object.values(AUD).forEach(el=>{ if(el!==audRef && Math.abs(el.currentTime-t)>0.04){ try{ el.currentTime=t; }catch(e){} } });
+  Object.values(AUD).forEach(el=>{ if(el!==audRef && Math.abs(el.currentTime-t)>0.12){ try{ el.currentTime=t; }catch(e){} } });
 }
 function anySolo(){ return SONG.voices.some(v=>VC[v.key].solo); }
 function effGain(key){
@@ -280,56 +281,71 @@ function initLyrics(){
 }
 initLyrics();
 
-// ===== Mitlaufende Notenzeile (abcjs; SONG.notation = {m8, fifths, voices:{Stimme:[Takte 'Bb4:1.5 R:.5 ...']}}) =====
-var NOT = SONG.notation, notVoice=null, notWin=-1, notList=[], notEls=[], notCur=-1, notBars=null, notOn=true; // var: wird schon vor dieser Zeile (setFollow) abgefragt
-const KEYN=['Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#'];
-function notPrep(k){ let t=0; return NOT.voices[k].map(b=>{ const ev=b.trim().split(/\s+/).map(x=>{ const [p,d]=x.split(':'); return {p:p.replace('~',''),tie:p.endsWith('~'),d:+d}; });
-  const len=ev.reduce((a,e)=>a+e.d,0); const r={start:t,len,ev}; t+=len; return r; }); }
+// ===== Mitlaufende Notenzeile mit Liedtext (abcjs; SONG.notation = {m8, fifths, voices:{Stimme:[Takte 'Bb4:1.5 R:.5 ...']}}) =====
+// Alle Zeilen der Stimme werden EINMAL vorab gezeichnet; beim Abspielen wird nur umgeschaltet und eingefaerbt (kein Rendern -> kein Knacken).
+var NOT = SONG.notation, notVoice=null, notLines=[], notBars=null, notOn=true, notShown=-1, notCurEl=null, notGen=0;
+var KEYN=['Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#'];
+function notPrep(k){ let t=0, on=0, tie=false; return NOT.voices[k].map(b=>{ const ev=b.trim().split(/\s+/).map(x=>{ const [p,d]=x.split(':'); return {p:p.replace('~',''),tie:p.endsWith('~'),d:+d}; });
+  const len=ev.reduce((a,e)=>a+e.d,0); const r={start:t,len,ev,on0:on,tie0:tie};
+  ev.forEach(e=>{ if(e.p==='R'){ tie=false; return; } if(!tie) on++; tie=e.tie; }); t+=len; return r; }); }
 function notMeter(L){ return (NOT.m8||L%1) ? (Math.round(L*2))+'/8' : L+'/4'; }
-function notPer(){ return Math.max(1,Math.round(13/Math.max(...notBars.slice(0,8).map(b=>b.len)))); }
-const VALID=[32,24,16,12,8,6,4,3,2,1];
+function notPer(){ const w=(document.getElementById('notesBox')||{}).clientWidth||360; const q=w<420?8:w<600?11:14;
+  return Math.max(1,Math.round(q/Math.max(...notBars.slice(0,8).map(b=>b.len)))); }
+var VALID=[32,24,16,12,8,6,4,3,2,1];
 function split16(n){ const out=[]; while(n>0){ const v=VALID.find(x=>x<=n); out.push(v); n-=v; } return out; }
 function abcPitch(p,sh){ const m=p.match(/^([A-G])(#|b)?(-?\d)$/); const o=+m[3]+(sh||0); const L=m[1];
   return {L, o, alt: m[2]==='#'?1:m[2]==='b'?-1:0, s: o>=5 ? L.toLowerCase()+"'".repeat(o-5) : L+','.repeat(4-o)}; }
 // Tenor/Bariton: Violinschluessel mit 8 (eine Oktave hoeher notiert, wie im Chorsatz); sonst nach Lage
 function notClef(k){ const v=SONG.voices.find(x=>x.key===k); const avg=v.notes.reduce((a,n)=>a+n.m,0)/Math.max(1,v.notes.length);
   if((/^(T|Bar)$/.test(k)||/tenor|bariton/i.test(v.name))&&avg<64) return {c:'treble-8',sh:1}; return avg<57 ? {c:'bass',sh:0} : {c:'treble',sh:0}; }
+function lyrTok(v,i){ const s=v.lyr&&v.lyr[i]; if(!s) return '*'; const w=s[0]; if(w==='_') return '_';
+  return String(w).replace(/[*~|\\]/g,'').replace(/_/g,'~'); }
 function notBuild(k,from,to){
-  const keyAlt={}; const SH=['F','C','G','D','A','E','B']; const f=NOT.fifths;
+  const keyAlt={}; const SH=['F','C','G','D','A','E','B']; const f=NOT.fifths; const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr);
   if(f>0) SH.slice(0,f).forEach(l=>keyAlt[l]=1); if(f<0) SH.slice().reverse().slice(0,-f).forEach(l=>keyAlt[l]=-1);
-  const CL=notClef(k); let curM=notMeter(notBars[from].len); let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[f+6]+' clef='+CL.c+'\n'; const list=[];
+  const CL=notClef(k); let curM=notMeter(notBars[from].len);
+  let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[f+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n'; const list=[]; const w=[];
+  let on=notBars[from].on0, tie=notBars[from].tie0;
   for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b]; const M=notMeter(bar.len); if(M!==curM){ abc+='[M:'+M+'] '; curM=M; }
     const st={}; let pos=0, prevShort=false; const unit=(NOT.m8||bar.len%1)?1.5:1;
     bar.ev.forEach(e=>{ const parts=split16(Math.round(e.d*4)); const atBeat=Math.abs(pos/unit-Math.round(pos/unit))<1e-6;
       const sp=(!prevShort||e.d>=1||atBeat)?' ':''; let txt;
-      if(e.p==='R'){ txt=parts.map(x=>'z'+(x>1?x:'')).join(' '); }
+      if(e.p==='R'){ txt=parts.map(x=>'z'+(x>1?x:'')).join(' '); tie=false; }
       else { const P=abcPitch(e.p,CL.sh); const lo=P.L+P.o; const cur=(lo in st)?st[lo]:(keyAlt[P.L]||0); let acc='';
         if(P.alt!==cur){ acc=P.alt===1?'^':P.alt===-1?'_':'='; st[lo]=P.alt; }
-        txt=parts.map((x,i)=>(i===0?acc:'')+P.s+(x>1?x:'')).join('-')+(e.tie?'-':''); }
+        txt=parts.map((x,i)=>(i===0?acc:'')+P.s+(x>1?x:'')).join('-')+(e.tie?'-':'');
+        parts.forEach((x,i)=>{ w.push(i===0&&!tie ? lyrTok(v,on) : '*'); }); if(!tie) on++; tie=e.tie; }
       let q=bar.start+pos; parts.forEach(x=>{ list.push({s:q,e:q+x/4}); q+=x/4; });
       abc+=sp+txt; pos+=e.d; prevShort=e.d<1; });
     abc+=' |'; }
+  if(hasL&&w.some(x=>x!=='*')){ let ws=''; w.forEach((t,i)=>{ ws+=t; if(i<w.length-1&&!/-$/.test(t)) ws+=' '; }); abc+='\nw: '+ws; }
   return {abc,list};
 }
-function notRender(k,w){
-  const box=document.getElementById('notesBox'); const nb=notPer();
-  const from=w*nb, to=Math.min(notBars.length,from+nb); const {abc,list}=notBuild(k,from,to);
-  const width=Math.max(260,box.clientWidth-8);
-  const vo=ABCJS.renderAbc('notesBox',abc,{staffwidth:width,add_classes:true,paddingtop:0,paddingbottom:0,paddingleft:4,paddingright:4,responsive:'resize',foregroundColor:'#1a1714'})[0];
-  notEls=[]; vo.lines.forEach(l=>l.staff&&l.staff[0].voices[0].forEach(el=>{ if(el.el_type==='note') notEls.push(el.abselem&&el.abselem.elemset?el.abselem.elemset:[]); }));
-  notList=list; notCur=-1;
-  document.getElementById('notesInfo').textContent='Takt '+(from+1)+'–'+to+' von '+notBars.length;
+function notRenderLine(L){ if(L.done) return; L.done=true;
+  const box=document.getElementById('notesBox'); const width=Math.max(260,box.clientWidth-8);
+  const {abc,list}=notBuild(notVoice,L.from,L.to);
+  const vo=ABCJS.renderAbc(L.inner,abc,{staffwidth:width,add_classes:true,paddingtop:0,paddingbottom:4,paddingleft:4,paddingright:4,responsive:'resize',foregroundColor:'#1a1714'})[0];
+  L.els=[]; vo.lines.forEach(l=>l.staff&&l.staff[0].voices[0].forEach(el=>{ if(el.el_type==='note') L.els.push(el.abselem&&el.abselem.elemset?el.abselem.elemset:[]); }));
+  L.list=list; }
+function notBuildAll(){ // Zeilen anlegen; die aktuelle sofort, den Rest nach und nach (kleine Happen, nur wenn nicht gespielt wird oder in Pausen)
+  if(!window.ABCJS||!notVoice) return; const gen=++notGen; const box=document.getElementById('notesBox'); box.innerHTML=''; notLines=[]; notShown=-1; notCurEl=null;
+  const nb=notPer(); for(let i=0;i*nb<notBars.length;i++){ const div=document.createElement('div'); div.className='notline'; div.style.display='none'; const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene display-Styles -> aeusseres div steuert Sichtbarkeit
+    notLines.push({div,inner,from:i*nb,to:Math.min(notBars.length,i*nb+nb),done:false,list:[],els:[]}); }
+  showNotes(currentTime(),true);
+  let i=0; const step=()=>{ if(gen!==notGen) return; for(let n=0;n<3&&i<notLines.length;n++,i++) notRenderLine(notLines[i]); if(i<notLines.length) setTimeout(step, playing?400:0); };
+  setTimeout(step, 50);
 }
-function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); notWin=-1; document.getElementById('notesSel').value=k; if(window.ABCJS) showNotes(currentTime(),true); }
+function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); document.getElementById('notesSel').value=k; if(window.ABCJS&&notOn) notBuildAll(); }
 function showNotes(t,force){
-  if(!NOT||!notOn||!window.ABCJS||!notVoice) return;
+  if(!NOT||!notOn||!window.ABCJS||!notVoice||!notLines.length) return;
   const beat=t*SONG.bpm/60; let b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); if(b<0) b=notBars.length-1;
-  const w=Math.floor(b/notPer());
-  if(w!==notWin||force){ notWin=w; notRender(notVoice,w); }
-  const i=notList.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); if(i===notCur) return;
+  const li=Math.min(notLines.length-1,Math.floor(b/(notLines[0].to-notLines[0].from))); const L=notLines[li];
+  if(li!==notShown||force){ if(notShown>=0&&notLines[notShown]) notLines[notShown].div.style.display='none'; notRenderLine(L); L.div.style.display='block'; notShown=li;
+    document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; }
+  const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===notCurEl) return;
   const col=(SONG.voices.find(v=>v.key===notVoice)||{}).color||'#c0392b';
-  if(notCur>=0&&notEls[notCur]) notEls[notCur].forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
-  notCur=i; if(i>=0&&notEls[i]) notEls[i].forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
+  if(notCurEl) notCurEl.forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
+  notCurEl=el; if(el) el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
 }
 (function initNotes(){
   if(!NOT) return;
@@ -337,12 +353,12 @@ function showNotes(t,force){
   const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('');
   sel.onchange=e=>{ notSet(e.target.value); if(LYRV[e.target.value]) setFollow(e.target.value); };
   const btn=document.getElementById('notesBtn'); btn.style.display='';
-  const apply=()=>{ document.body.classList.toggle('has-notes',notOn); btn.classList.toggle('on',notOn); if(notOn) showNotes(currentTime(),true); };
+  const apply=()=>{ document.body.classList.toggle('has-notes',notOn); btn.classList.toggle('on',notOn); if(notOn) notBuildAll(); };
   btn.onclick=()=>{ notOn=!notOn; try{ localStorage.setItem('sc_notes',notOn?'1':'0'); }catch(e){} apply(); };
-  notSet(follow||SONG.voices[0].key);
+  notVoice=follow||SONG.voices[0].key; notBars=notPrep(notVoice); sel.value=notVoice;
   const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js';
   sc.onload=apply; document.head.appendChild(sc);
-  window.addEventListener('resize',()=>{ if(notOn) showNotes(currentTime(),true); });
+  let rt=null; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(notOn&&!playing) notBuildAll(); },400); });
 })();
 
 function tick(){
@@ -396,7 +412,7 @@ document.getElementById('backApp').onclick=e=>{
 // gleiche Firebase-Anmeldung), kommen Text und Aufnahmen aus /stimmcoach/<id> (Lesen nur fuer Angemeldete).
 function applyMembers(d){
   if(!d) return; const was=playing; if(was) pause();
-  if(Array.isArray(d.lyr)){ SONG.voices.forEach((v,i)=>{ if(d.lyr[i]) v.lyr=d.lyr[i]; }); buildLyr(); lyrShown=''; initLyrics(); }
+  if(Array.isArray(d.lyr)){ SONG.voices.forEach((v,i)=>{ if(d.lyr[i]) v.lyr=d.lyr[i]; }); buildLyr(); lyrShown=''; initLyrics(); if(typeof notBuildAll==='function'&&NOT&&notOn) notBuildAll(); }
   if(Array.isArray(d.audio) && d.audio.length===SONG.voices.length){
     SONG.audio={}; SONG.voices.forEach((v,i)=>{ SONG.audio[v.key]=d.audio[i]; if(AUD[v.key]){ if(xo(d.audio[i])) AUD[v.key].crossOrigin='anonymous'; AUD[v.key].src=d.audio[i]; AUD[v.key].load(); } });
     if(!HAS_AUDIO){ HAS_AUDIO=true; const mb=document.getElementById('modeBtn'); mb.style.display=''; mb.onclick=()=>setMode(MODE==='gesang'?'klavier':'gesang'); }
