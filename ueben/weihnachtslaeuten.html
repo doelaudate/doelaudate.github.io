@@ -45,12 +45,19 @@ input.vsl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;cursor:poin
 .loopbtn.on{background:#1a3a2a;color:#50d090;border-color:#2a5a3a}
 .hint{font-size:.68rem;color:var(--muted);padding:0 1rem 1rem;line-height:1.5}
 body.has-lyr{padding-bottom:12.5rem}
-body.has-notes{padding-bottom:24rem}
 .notes{display:none;margin:0 0 .55rem;background:#f7f2e8;border-radius:10px;padding:.3rem .4rem .1rem;color:#1a1714}
-body.has-notes .notes{display:block}
+body.nm-zeile .notes{display:block}
+.notectl{display:none;align-items:center;gap:.6rem;flex-wrap:wrap;padding:0 1rem .8rem;font-size:.72rem;color:var(--muted)}
+.notectl select{background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .4rem;font-size:.74rem}
+#sheet{display:none;margin:0 .6rem 1rem;background:#f7f2e8;border-radius:10px;padding:.5rem .3rem;color:#1a1714}
+body.nm-blatt #sheet{display:block}
+#sheet .notline{border-radius:8px;padding:.15rem 0;cursor:pointer}
+#sheet .notline.cur{background:#efe3c8}
+#sheet .sheetinfo{font-size:.66rem;color:#6b6152;padding:0 .5rem .3rem}
+.notline svg{display:block}
 .notestop{display:flex;justify-content:space-between;align-items:center;font-size:.64rem;color:#6b6152;text-transform:uppercase;letter-spacing:.06em;padding:0 .2rem}
 .notestop select{background:#fff;border:1px solid #cfc5b3;color:#1a1714;border-radius:6px;padding:.15rem .3rem;font-size:.68rem}
-#notesBox{min-height:110px}
+#notesBox{min-height:110px;cursor:pointer}
 #notesBox svg{display:block}
 .notesbtn{width:auto!important;padding:0 .6rem!important;font-size:.72rem}
 .lyr{display:none;padding:.15rem 0 .65rem;border-bottom:1px solid var(--bd);margin-bottom:.6rem}
@@ -79,11 +86,15 @@ body.has-lyr .lyr{display:block}
   <div class="mlbl">Stimmen — laut/leise · M = stumm · S = solo</div>
   <div id="mix"></div>
 </div>
+<div class="notectl" id="notectl">🎼 Noten
+  <select id="notesMode"><option value="blatt">ganzes Notenblatt</option><option value="zeile">mitlaufende Zeile (im Spieler)</option><option value="aus">aus</option></select>
+  Stimme <select id="notesSel"></select></div>
+<div id="sheet"><div class="sheetinfo">Tipp: Note antippen = von dort abspielen</div><div id="sheetBox"></div></div>
 <div class="hint">Tipp: Stelle deine eigene Stimme laut und die anderen leise – oder „Solo" für nur deine Stimme. Mit „Tempo" kannst du langsamer üben.</div>
 
 <div class="transport">
   <div class="notes" id="notes">
-    <div class="notestop"><span id="notesInfo">Noten</span><label>Stimme <select id="notesSel"></select></label></div>
+    <div class="notestop"><span id="notesInfo">Noten</span><span>antippen = von dort spielen</span></div>
     <div id="notesBox"></div>
   </div>
   <div class="lyr" id="lyr">
@@ -107,13 +118,12 @@ body.has-lyr .lyr{display:block}
         <option value="1" selected>100%</option><option value="1.1">110%</option>
       </select>
     </div>
-    <button class="tbtn notesbtn" id="notesBtn" style="display:none" title="Noten ein-/ausblenden">🎼</button>
     <button class="tbtn modebtn" id="modeBtn" style="display:none;width:auto;padding:0 .7rem;font-size:.72rem"></button>
   </div>
 </div>
 
 <script>
-window.SONG = {"title":"Weihnachtsläuten","subtitle":"Von Hand aus dem Notenblatt abgelesen – bitte gegenhören","bpm":80,"duration":110.06,"voices":[{"key":"1","name":"Tenor","color":"#e8a060","notes":[{"m":56,"t":9,"d":0.356},{"m":51,"t":9.375,"d":0.356},{"m":56,"t":9.75,"d":0.712},{"m":60,"t":10.5,"d":0.712},{"m":58,"t":11.25,"d":0.356},{"m":56,"t":11.625,"d":0.356},{"m":58,"t":12,"d":0.712},{"m":58,"t":12.75,"d":0.712},{"m":56,"t":13.5,"d":0.356},{"m":51,"t":13.875,"d":0.356},{"m":56,"t":14.25,"d":0.712},{"m":60,"t":15,"d":0.712},{"m":58,"t":15.75,"d":0.356},{"m":56,"t":16.125,"d":0.356},{"m":58,"t":16.5,"d":0.712},{"m":58,"t":17.25,"d":0.712},{"m":60,"t":18,"d":0.356},{"m":61,"t":18.375,"d":0.356},{"m":63,"t":18.75,"d":0.712},{"m":56,"t":19.5,"d":0.712},{"m":61,"t":20.25,"d":0.356},{"m":60,"t":20.625,"d":0.356},{"m":58,"t":21,"d":0.712},{"m":58,"t":21.75,"d":0.712},{"m":60,"t":22.5,"d":0.356},{"m":61,"t":22.875,"d":0.356},{"m":63,"t":23.25,"d":0.712},{"m":56,"t":24,"d":0.713},{"m":60,"t":24.75,"d":0.356},{"m":58,"t":25.125,"d":0.356},{"m":56,"t":25.5,"d":0.713},{"m":56,"t":26.25,"d":0.713},{"m":60,"t":27,"d":0.713},{"m":58,"t":27.75,"d":1.425},{"m":63,"t":29.25,"d":0.713},{"m":61,"t":30,"d":1.425},{"m":60,"t":31.5,"d":0.713},{"m":56,"t":32.25,"d":0.713},{"m":58,"t":33,"d":0.713},{"m":51,"t":33.75,"d":1.425},{"m":56,"t":40.5,"d":0.356},{"m":51,"t":40.875,"d":0.356},{"m":56,"t":41.25,"d":0.713},{"m":60,"t":42,"d":0.713},{"m":58,"t":42.75,"d":0.356},{"m":56,"t":43.125,"d":0.356},{"m":58,"t":43.5,"d":0.713},{"m":58,"t":44.25,"d":0.713},{"m":56,"t":45,"d":0.356},{"m":51,"t":45.375,"d":0.356},{"m":56,"t":45.75,"d":0.713},{"m":60,"t":46.5,"d":0.713},{"m":58,"t":47.25,"d":0.356},{"m":56,"t":47.625,"d":0.356},{"m":58,"t":48,"d":0.713},{"m":58,"t":48.75,"d":0.713},{"m":60,"t":49.5,"d":0.356},{"m":61,"t":49.875,"d":0.356},{"m":63,"t":50.25,"d":0.713},{"m":56,"t":51,"d":0.713},{"m":61,"t":51.75,"d":0.356},{"m":60,"t":52.125,"d":0.356},{"m":58,"t":52.5,"d":0.713},{"m":58,"t":53.25,"d":0.713},{"m":60,"t":54,"d":0.356},{"m":61,"t":54.375,"d":0.356},{"m":63,"t":54.75,"d":0.713},{"m":56,"t":55.5,"d":0.713},{"m":60,"t":56.25,"d":0.356},{"m":58,"t":56.625,"d":0.356},{"m":56,"t":57,"d":0.713},{"m":56,"t":57.75,"d":0.713},{"m":60,"t":58.5,"d":0.713},{"m":58,"t":59.25,"d":1.425},{"m":63,"t":60.75,"d":0.713},{"m":61,"t":61.5,"d":1.425},{"m":60,"t":63,"d":0.713},{"m":56,"t":63.75,"d":0.713},{"m":58,"t":64.5,"d":0.713},{"m":51,"t":65.25,"d":1.425},{"m":56,"t":72,"d":0.356},{"m":51,"t":72.375,"d":0.356},{"m":56,"t":72.75,"d":0.713},{"m":60,"t":73.5,"d":0.713},{"m":58,"t":74.25,"d":0.356},{"m":56,"t":74.625,"d":0.356},{"m":58,"t":75,"d":0.713},{"m":58,"t":75.75,"d":0.713},{"m":56,"t":76.5,"d":0.356},{"m":51,"t":76.875,"d":0.356},{"m":56,"t":77.25,"d":0.713},{"m":60,"t":78,"d":0.713},{"m":58,"t":78.75,"d":0.356},{"m":56,"t":79.125,"d":0.356},{"m":58,"t":79.5,"d":0.713},{"m":58,"t":80.25,"d":0.713},{"m":60,"t":81,"d":0.356},{"m":61,"t":81.375,"d":0.356},{"m":63,"t":81.75,"d":0.713},{"m":56,"t":82.5,"d":0.713},{"m":61,"t":83.25,"d":0.356},{"m":60,"t":83.625,"d":0.356},{"m":58,"t":84,"d":1.425},{"m":60,"t":85.5,"d":0.356},{"m":61,"t":85.875,"d":0.356},{"m":63,"t":86.25,"d":0.713},{"m":56,"t":87,"d":0.713},{"m":60,"t":87.75,"d":0.356},{"m":58,"t":88.125,"d":0.356},{"m":56,"t":88.5,"d":1.425},{"m":60,"t":90,"d":0.713},{"m":58,"t":90.75,"d":1.425},{"m":63,"t":92.25,"d":0.713},{"m":61,"t":93,"d":1.425},{"m":60,"t":94.5,"d":0.713},{"m":56,"t":95.25,"d":0.713},{"m":58,"t":96,"d":0.712},{"m":51,"t":96.75,"d":1.425},{"m":60,"t":99,"d":0.712},{"m":56,"t":99.75,"d":0.712},{"m":58,"t":100.5,"d":0.712},{"m":51,"t":101.25,"d":1.425},{"m":60,"t":103.5,"d":0.712},{"m":56,"t":104.25,"d":0.712},{"m":58,"t":105,"d":0.712},{"m":60,"t":105.75,"d":0.712},{"m":63,"t":106.5,"d":3.563}]},{"key":"2","name":"Bariton","color":"#5ec8a8","notes":[{"m":56,"t":9,"d":0.356},{"m":51,"t":9.375,"d":0.356},{"m":56,"t":9.75,"d":0.712},{"m":60,"t":10.5,"d":0.712},{"m":58,"t":11.25,"d":0.356},{"m":56,"t":11.625,"d":0.356},{"m":53,"t":12,"d":0.712},{"m":55,"t":12.75,"d":0.712},{"m":56,"t":13.5,"d":0.356},{"m":51,"t":13.875,"d":0.356},{"m":56,"t":14.25,"d":0.712},{"m":60,"t":15,"d":0.712},{"m":58,"t":15.75,"d":0.356},{"m":56,"t":16.125,"d":0.356},{"m":53,"t":16.5,"d":0.712},{"m":55,"t":17.25,"d":0.712},{"m":56,"t":18,"d":0.356},{"m":58,"t":18.375,"d":0.356},{"m":60,"t":18.75,"d":0.712},{"m":56,"t":19.5,"d":0.712},{"m":53,"t":20.25,"d":0.356},{"m":56,"t":20.625,"d":0.356},{"m":55,"t":21,"d":0.712},{"m":55,"t":21.75,"d":0.712},{"m":56,"t":22.5,"d":0.356},{"m":58,"t":22.875,"d":0.356},{"m":60,"t":23.25,"d":0.712},{"m":56,"t":24,"d":0.713},{"m":51,"t":24.75,"d":0.356},{"m":51,"t":25.125,"d":0.356},{"m":51,"t":25.5,"d":0.713},{"m":51,"t":26.25,"d":0.713},{"m":56,"t":27,"d":0.713},{"m":56,"t":27.75,"d":1.425},{"m":56,"t":29.25,"d":0.713},{"m":53,"t":30,"d":1.425},{"m":51,"t":31.5,"d":0.713},{"m":53,"t":32.25,"d":0.713},{"m":49,"t":33,"d":0.713},{"m":48,"t":33.75,"d":1.425},{"m":51,"t":40.5,"d":1.425},{"m":56,"t":42,"d":0.713},{"m":53,"t":42.75,"d":2.138},{"m":51,"t":45,"d":1.425},{"m":56,"t":46.5,"d":0.713},{"m":53,"t":47.25,"d":2.137},{"m":56,"t":49.5,"d":0.356},{"m":58,"t":49.875,"d":0.356},{"m":60,"t":50.25,"d":0.713},{"m":56,"t":51,"d":0.713},{"m":53,"t":51.75,"d":0.356},{"m":56,"t":52.125,"d":0.356},{"m":55,"t":52.5,"d":0.713},{"m":55,"t":53.25,"d":0.713},{"m":56,"t":54,"d":0.356},{"m":58,"t":54.375,"d":0.356},{"m":60,"t":54.75,"d":0.713},{"m":56,"t":55.5,"d":0.713},{"m":51,"t":56.25,"d":0.356},{"m":51,"t":56.625,"d":0.356},{"m":51,"t":57,"d":0.713},{"m":51,"t":57.75,"d":0.713},{"m":56,"t":58.5,"d":0.713},{"m":56,"t":59.25,"d":1.425},{"m":56,"t":60.75,"d":0.713},{"m":53,"t":61.5,"d":1.425},{"m":51,"t":63,"d":0.713},{"m":53,"t":63.75,"d":0.713},{"m":49,"t":64.5,"d":0.713},{"m":48,"t":65.25,"d":1.425},{"m":56,"t":72,"d":0.356},{"m":51,"t":72.375,"d":0.356},{"m":56,"t":72.75,"d":0.713},{"m":60,"t":73.5,"d":0.713},{"m":58,"t":74.25,"d":0.356},{"m":56,"t":74.625,"d":0.356},{"m":53,"t":75,"d":0.713},{"m":55,"t":75.75,"d":0.713},{"m":56,"t":76.5,"d":0.356},{"m":51,"t":76.875,"d":0.356},{"m":56,"t":77.25,"d":0.713},{"m":60,"t":78,"d":0.713},{"m":58,"t":78.75,"d":0.356},{"m":56,"t":79.125,"d":0.356},{"m":53,"t":79.5,"d":0.713},{"m":55,"t":80.25,"d":0.713},{"m":56,"t":81,"d":0.356},{"m":58,"t":81.375,"d":0.356},{"m":60,"t":81.75,"d":0.713},{"m":56,"t":82.5,"d":0.713},{"m":53,"t":83.25,"d":0.356},{"m":56,"t":83.625,"d":0.356},{"m":55,"t":84,"d":1.425},{"m":56,"t":85.5,"d":0.356},{"m":58,"t":85.875,"d":0.356},{"m":60,"t":86.25,"d":0.713},{"m":56,"t":87,"d":0.713},{"m":51,"t":87.75,"d":0.356},{"m":51,"t":88.125,"d":0.356},{"m":51,"t":88.5,"d":1.425},{"m":56,"t":90,"d":0.713},{"m":56,"t":90.75,"d":1.425},{"m":56,"t":92.25,"d":0.713},{"m":53,"t":93,"d":1.425},{"m":51,"t":94.5,"d":0.713},{"m":53,"t":95.25,"d":0.713},{"m":49,"t":96,"d":0.712},{"m":48,"t":96.75,"d":1.425},{"m":51,"t":99,"d":0.712},{"m":53,"t":99.75,"d":0.712},{"m":49,"t":100.5,"d":0.712},{"m":48,"t":101.25,"d":1.425},{"m":51,"t":103.5,"d":0.712},{"m":53,"t":104.25,"d":0.712},{"m":55,"t":105,"d":0.712},{"m":56,"t":105.75,"d":0.712},{"m":60,"t":106.5,"d":3.563}]},{"key":"3","name":"Bass","color":"#d09080","notes":[{"m":56,"t":18,"d":0.356},{"m":56,"t":18.375,"d":0.356},{"m":56,"t":18.75,"d":0.712},{"m":48,"t":19.5,"d":0.712},{"m":49,"t":20.25,"d":0.356},{"m":53,"t":20.625,"d":0.356},{"m":51,"t":21,"d":0.712},{"m":51,"t":21.75,"d":0.712},{"m":56,"t":22.5,"d":0.356},{"m":56,"t":22.875,"d":0.356},{"m":56,"t":23.25,"d":0.712},{"m":48,"t":24,"d":0.713},{"m":51,"t":24.75,"d":0.356},{"m":49,"t":25.125,"d":0.356},{"m":48,"t":25.5,"d":0.713},{"m":48,"t":26.25,"d":0.713},{"m":51,"t":27,"d":0.713},{"m":51,"t":27.75,"d":0.713},{"m":49,"t":28.5,"d":0.713},{"m":48,"t":29.25,"d":0.713},{"m":46,"t":30,"d":0.713},{"m":51,"t":30.75,"d":0.713},{"m":44,"t":31.5,"d":1.425},{"m":43,"t":33,"d":0.713},{"m":44,"t":33.75,"d":1.425},{"m":48,"t":40.5,"d":1.425},{"m":51,"t":42,"d":0.713},{"m":49,"t":42.75,"d":2.138},{"m":48,"t":45,"d":1.425},{"m":51,"t":46.5,"d":0.713},{"m":50,"t":47.25,"d":2.137},{"m":56,"t":49.5,"d":0.356},{"m":56,"t":49.875,"d":0.356},{"m":56,"t":50.25,"d":0.713},{"m":48,"t":51,"d":0.713},{"m":49,"t":51.75,"d":0.356},{"m":53,"t":52.125,"d":0.356},{"m":51,"t":52.5,"d":0.713},{"m":51,"t":53.25,"d":0.713},{"m":56,"t":54,"d":0.356},{"m":56,"t":54.375,"d":0.356},{"m":56,"t":54.75,"d":0.713},{"m":48,"t":55.5,"d":0.713},{"m":51,"t":56.25,"d":0.356},{"m":49,"t":56.625,"d":0.356},{"m":48,"t":57,"d":0.713},{"m":48,"t":57.75,"d":0.713},{"m":51,"t":58.5,"d":0.713},{"m":51,"t":59.25,"d":0.713},{"m":49,"t":60,"d":0.713},{"m":48,"t":60.75,"d":0.713},{"m":46,"t":61.5,"d":0.713},{"m":51,"t":62.25,"d":0.713},{"m":44,"t":63,"d":1.425},{"m":43,"t":64.5,"d":0.713},{"m":44,"t":65.25,"d":1.425},{"m":56,"t":81,"d":0.356},{"m":56,"t":81.375,"d":0.356},{"m":56,"t":81.75,"d":0.713},{"m":48,"t":82.5,"d":0.713},{"m":49,"t":83.25,"d":0.356},{"m":53,"t":83.625,"d":0.356},{"m":51,"t":84,"d":1.425},{"m":56,"t":85.5,"d":0.356},{"m":56,"t":85.875,"d":0.356},{"m":56,"t":86.25,"d":0.713},{"m":48,"t":87,"d":0.713},{"m":51,"t":87.75,"d":0.356},{"m":49,"t":88.125,"d":0.356},{"m":48,"t":88.5,"d":1.425},{"m":51,"t":90,"d":0.713},{"m":51,"t":90.75,"d":0.713},{"m":49,"t":91.5,"d":0.713},{"m":48,"t":92.25,"d":0.713},{"m":46,"t":93,"d":0.713},{"m":51,"t":93.75,"d":0.713},{"m":44,"t":94.5,"d":1.425},{"m":43,"t":96,"d":0.712},{"m":44,"t":96.75,"d":1.425},{"m":44,"t":99,"d":1.425},{"m":43,"t":100.5,"d":0.712},{"m":44,"t":101.25,"d":1.425},{"m":44,"t":103.5,"d":0.712},{"m":48,"t":104.25,"d":0.712},{"m":49,"t":105,"d":0.712},{"m":51,"t":105.75,"d":0.712},{"m":56,"t":106.5,"d":3.563}]}],"notation":{"m8":false,"fifths":-4,"voices":{"1":["R:3","R:3","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:1 Ab3:1","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:1 Ab3:1","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:2","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:2","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","C4:1 Ab3:1 Bb3:1","C4:1 Eb4~:2","Eb4:3","R:3"],"2":["R:3","R:3","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:1 Eb3:1","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","R:3","R:3","Eb3:2 Ab3:1","F3:3","Eb3:2 Ab3:1","F3:3","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:1 Eb3:1","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:2","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:2","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","Eb3:1 F3:1 Db3:1","C3:2 R:1","Eb3:1 F3:1 G3:1","Ab3:1 C4~:2","C4:3","R:3"],"3":["R:3","R:3","R:3","R:3","R:3","R:3","R:3","R:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:1 Eb3:1","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:1 C3:1","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","R:3","R:3","C3:2 Eb3:1","Db3:3","C3:2 Eb3:1","D3:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:1 Eb3:1","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:1 C3:1","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","R:3","R:3","R:3","R:3","R:3","R:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:2","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:2","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","Ab2:2 G2:1","Ab2:2 R:1","Ab2:1 C3:1 Db3:1","Eb3:1 Ab3~:2","Ab3:3","R:3"]}}};
+window.SONG = {"title":"Weihnachtsläuten","subtitle":"Von Hand aus dem Notenblatt abgelesen – bitte gegenhören","bpm":80,"duration":110.06,"voices":[{"key":"1","name":"Tenor","color":"#e8a060","notes":[{"m":56,"t":9,"d":0.356},{"m":51,"t":9.375,"d":0.356},{"m":56,"t":9.75,"d":0.712},{"m":60,"t":10.5,"d":0.712},{"m":58,"t":11.25,"d":0.356},{"m":56,"t":11.625,"d":0.356},{"m":58,"t":12,"d":0.712},{"m":58,"t":12.75,"d":0.712},{"m":56,"t":13.5,"d":0.356},{"m":51,"t":13.875,"d":0.356},{"m":56,"t":14.25,"d":0.712},{"m":60,"t":15,"d":0.712},{"m":58,"t":15.75,"d":0.356},{"m":56,"t":16.125,"d":0.356},{"m":58,"t":16.5,"d":0.712},{"m":58,"t":17.25,"d":0.712},{"m":60,"t":18,"d":0.356},{"m":61,"t":18.375,"d":0.356},{"m":63,"t":18.75,"d":0.712},{"m":56,"t":19.5,"d":0.712},{"m":61,"t":20.25,"d":0.356},{"m":60,"t":20.625,"d":0.356},{"m":58,"t":21,"d":0.712},{"m":58,"t":21.75,"d":0.712},{"m":60,"t":22.5,"d":0.356},{"m":61,"t":22.875,"d":0.356},{"m":63,"t":23.25,"d":0.712},{"m":56,"t":24,"d":0.713},{"m":60,"t":24.75,"d":0.356},{"m":58,"t":25.125,"d":0.356},{"m":56,"t":25.5,"d":0.713},{"m":56,"t":26.25,"d":0.713},{"m":60,"t":27,"d":0.713},{"m":58,"t":27.75,"d":1.425},{"m":63,"t":29.25,"d":0.713},{"m":61,"t":30,"d":1.425},{"m":60,"t":31.5,"d":0.713},{"m":56,"t":32.25,"d":0.713},{"m":58,"t":33,"d":0.713},{"m":51,"t":33.75,"d":1.425},{"m":56,"t":40.5,"d":0.356},{"m":51,"t":40.875,"d":0.356},{"m":56,"t":41.25,"d":0.713},{"m":60,"t":42,"d":0.713},{"m":58,"t":42.75,"d":0.356},{"m":56,"t":43.125,"d":0.356},{"m":58,"t":43.5,"d":0.713},{"m":58,"t":44.25,"d":0.713},{"m":56,"t":45,"d":0.356},{"m":51,"t":45.375,"d":0.356},{"m":56,"t":45.75,"d":0.713},{"m":60,"t":46.5,"d":0.713},{"m":58,"t":47.25,"d":0.356},{"m":56,"t":47.625,"d":0.356},{"m":58,"t":48,"d":0.713},{"m":58,"t":48.75,"d":0.713},{"m":60,"t":49.5,"d":0.356},{"m":61,"t":49.875,"d":0.356},{"m":63,"t":50.25,"d":0.713},{"m":56,"t":51,"d":0.713},{"m":61,"t":51.75,"d":0.356},{"m":60,"t":52.125,"d":0.356},{"m":58,"t":52.5,"d":0.713},{"m":58,"t":53.25,"d":0.713},{"m":60,"t":54,"d":0.356},{"m":61,"t":54.375,"d":0.356},{"m":63,"t":54.75,"d":0.713},{"m":56,"t":55.5,"d":0.713},{"m":60,"t":56.25,"d":0.356},{"m":58,"t":56.625,"d":0.356},{"m":56,"t":57,"d":0.713},{"m":56,"t":57.75,"d":0.713},{"m":60,"t":58.5,"d":0.713},{"m":58,"t":59.25,"d":1.425},{"m":63,"t":60.75,"d":0.713},{"m":61,"t":61.5,"d":1.425},{"m":60,"t":63,"d":0.713},{"m":56,"t":63.75,"d":0.713},{"m":58,"t":64.5,"d":0.713},{"m":51,"t":65.25,"d":1.425},{"m":56,"t":72,"d":0.356},{"m":51,"t":72.375,"d":0.356},{"m":56,"t":72.75,"d":0.713},{"m":60,"t":73.5,"d":0.713},{"m":58,"t":74.25,"d":0.356},{"m":56,"t":74.625,"d":0.356},{"m":58,"t":75,"d":0.713},{"m":58,"t":75.75,"d":0.713},{"m":56,"t":76.5,"d":0.356},{"m":51,"t":76.875,"d":0.356},{"m":56,"t":77.25,"d":0.713},{"m":60,"t":78,"d":0.713},{"m":58,"t":78.75,"d":0.356},{"m":56,"t":79.125,"d":0.356},{"m":58,"t":79.5,"d":0.713},{"m":58,"t":80.25,"d":0.713},{"m":60,"t":81,"d":0.356},{"m":61,"t":81.375,"d":0.356},{"m":63,"t":81.75,"d":0.713},{"m":56,"t":82.5,"d":0.713},{"m":61,"t":83.25,"d":0.356},{"m":60,"t":83.625,"d":0.356},{"m":58,"t":84,"d":1.425},{"m":60,"t":85.5,"d":0.356},{"m":61,"t":85.875,"d":0.356},{"m":63,"t":86.25,"d":0.713},{"m":56,"t":87,"d":0.713},{"m":60,"t":87.75,"d":0.356},{"m":58,"t":88.125,"d":0.356},{"m":56,"t":88.5,"d":1.425},{"m":60,"t":90,"d":0.713},{"m":58,"t":90.75,"d":1.425},{"m":63,"t":92.25,"d":0.713},{"m":61,"t":93,"d":1.425},{"m":60,"t":94.5,"d":0.713},{"m":56,"t":95.25,"d":0.713},{"m":58,"t":96,"d":0.712},{"m":51,"t":96.75,"d":1.425},{"m":60,"t":99,"d":0.712},{"m":56,"t":99.75,"d":0.712},{"m":58,"t":100.5,"d":0.712},{"m":51,"t":101.25,"d":1.425},{"m":60,"t":103.5,"d":0.712},{"m":56,"t":104.25,"d":0.712},{"m":58,"t":105,"d":0.712},{"m":60,"t":105.75,"d":0.712},{"m":63,"t":106.5,"d":3.563}]},{"key":"2","name":"Bariton","color":"#5ec8a8","notes":[{"m":56,"t":9,"d":0.356},{"m":51,"t":9.375,"d":0.356},{"m":56,"t":9.75,"d":0.712},{"m":60,"t":10.5,"d":0.712},{"m":58,"t":11.25,"d":0.356},{"m":56,"t":11.625,"d":0.356},{"m":53,"t":12,"d":0.712},{"m":55,"t":12.75,"d":0.712},{"m":56,"t":13.5,"d":0.356},{"m":51,"t":13.875,"d":0.356},{"m":56,"t":14.25,"d":0.712},{"m":60,"t":15,"d":0.712},{"m":58,"t":15.75,"d":0.356},{"m":56,"t":16.125,"d":0.356},{"m":53,"t":16.5,"d":0.712},{"m":55,"t":17.25,"d":0.712},{"m":56,"t":18,"d":0.356},{"m":58,"t":18.375,"d":0.356},{"m":60,"t":18.75,"d":0.712},{"m":56,"t":19.5,"d":0.712},{"m":53,"t":20.25,"d":0.356},{"m":56,"t":20.625,"d":0.356},{"m":55,"t":21,"d":0.712},{"m":55,"t":21.75,"d":0.712},{"m":56,"t":22.5,"d":0.356},{"m":58,"t":22.875,"d":0.356},{"m":60,"t":23.25,"d":0.712},{"m":56,"t":24,"d":0.713},{"m":51,"t":24.75,"d":0.356},{"m":51,"t":25.125,"d":0.356},{"m":51,"t":25.5,"d":0.713},{"m":51,"t":26.25,"d":0.713},{"m":56,"t":27,"d":0.713},{"m":56,"t":27.75,"d":1.425},{"m":56,"t":29.25,"d":0.713},{"m":53,"t":30,"d":1.425},{"m":51,"t":31.5,"d":0.713},{"m":53,"t":32.25,"d":0.713},{"m":49,"t":33,"d":0.713},{"m":48,"t":33.75,"d":1.425},{"m":51,"t":40.5,"d":1.425},{"m":56,"t":42,"d":0.713},{"m":53,"t":42.75,"d":2.138},{"m":51,"t":45,"d":1.425},{"m":56,"t":46.5,"d":0.713},{"m":53,"t":47.25,"d":2.137},{"m":56,"t":49.5,"d":0.356},{"m":58,"t":49.875,"d":0.356},{"m":60,"t":50.25,"d":0.713},{"m":56,"t":51,"d":0.713},{"m":53,"t":51.75,"d":0.356},{"m":56,"t":52.125,"d":0.356},{"m":55,"t":52.5,"d":0.713},{"m":55,"t":53.25,"d":0.713},{"m":56,"t":54,"d":0.356},{"m":58,"t":54.375,"d":0.356},{"m":60,"t":54.75,"d":0.713},{"m":56,"t":55.5,"d":0.713},{"m":51,"t":56.25,"d":0.356},{"m":51,"t":56.625,"d":0.356},{"m":51,"t":57,"d":0.713},{"m":51,"t":57.75,"d":0.713},{"m":56,"t":58.5,"d":0.713},{"m":56,"t":59.25,"d":1.425},{"m":56,"t":60.75,"d":0.713},{"m":53,"t":61.5,"d":1.425},{"m":51,"t":63,"d":0.713},{"m":53,"t":63.75,"d":0.713},{"m":49,"t":64.5,"d":0.713},{"m":48,"t":65.25,"d":1.425},{"m":56,"t":72,"d":0.356},{"m":51,"t":72.375,"d":0.356},{"m":56,"t":72.75,"d":0.713},{"m":60,"t":73.5,"d":0.713},{"m":58,"t":74.25,"d":0.356},{"m":56,"t":74.625,"d":0.356},{"m":53,"t":75,"d":0.713},{"m":55,"t":75.75,"d":0.713},{"m":56,"t":76.5,"d":0.356},{"m":51,"t":76.875,"d":0.356},{"m":56,"t":77.25,"d":0.713},{"m":60,"t":78,"d":0.713},{"m":58,"t":78.75,"d":0.356},{"m":56,"t":79.125,"d":0.356},{"m":53,"t":79.5,"d":0.713},{"m":55,"t":80.25,"d":0.713},{"m":56,"t":81,"d":0.356},{"m":58,"t":81.375,"d":0.356},{"m":60,"t":81.75,"d":0.713},{"m":56,"t":82.5,"d":0.713},{"m":53,"t":83.25,"d":0.356},{"m":56,"t":83.625,"d":0.356},{"m":55,"t":84,"d":1.425},{"m":56,"t":85.5,"d":0.356},{"m":58,"t":85.875,"d":0.356},{"m":60,"t":86.25,"d":0.713},{"m":56,"t":87,"d":0.713},{"m":51,"t":87.75,"d":0.356},{"m":51,"t":88.125,"d":0.356},{"m":51,"t":88.5,"d":1.425},{"m":56,"t":90,"d":0.713},{"m":56,"t":90.75,"d":1.425},{"m":56,"t":92.25,"d":0.713},{"m":53,"t":93,"d":1.425},{"m":51,"t":94.5,"d":0.713},{"m":53,"t":95.25,"d":0.713},{"m":49,"t":96,"d":0.712},{"m":48,"t":96.75,"d":1.425},{"m":51,"t":99,"d":0.712},{"m":53,"t":99.75,"d":0.712},{"m":49,"t":100.5,"d":0.712},{"m":48,"t":101.25,"d":1.425},{"m":51,"t":103.5,"d":0.712},{"m":53,"t":104.25,"d":0.712},{"m":55,"t":105,"d":0.712},{"m":56,"t":105.75,"d":0.712},{"m":60,"t":106.5,"d":3.563}]},{"key":"3","name":"Bass","color":"#d09080","notes":[{"m":56,"t":18,"d":0.356},{"m":56,"t":18.375,"d":0.356},{"m":56,"t":18.75,"d":0.712},{"m":48,"t":19.5,"d":0.712},{"m":49,"t":20.25,"d":0.356},{"m":53,"t":20.625,"d":0.356},{"m":51,"t":21,"d":0.712},{"m":51,"t":21.75,"d":0.712},{"m":56,"t":22.5,"d":0.356},{"m":56,"t":22.875,"d":0.356},{"m":56,"t":23.25,"d":0.712},{"m":48,"t":24,"d":0.713},{"m":51,"t":24.75,"d":0.356},{"m":49,"t":25.125,"d":0.356},{"m":48,"t":25.5,"d":0.713},{"m":48,"t":26.25,"d":0.713},{"m":51,"t":27,"d":0.713},{"m":51,"t":27.75,"d":0.713},{"m":49,"t":28.5,"d":0.713},{"m":48,"t":29.25,"d":0.713},{"m":46,"t":30,"d":0.713},{"m":51,"t":30.75,"d":0.713},{"m":44,"t":31.5,"d":1.425},{"m":43,"t":33,"d":0.713},{"m":44,"t":33.75,"d":1.425},{"m":48,"t":40.5,"d":1.425},{"m":51,"t":42,"d":0.713},{"m":49,"t":42.75,"d":2.138},{"m":48,"t":45,"d":1.425},{"m":51,"t":46.5,"d":0.713},{"m":50,"t":47.25,"d":2.137},{"m":56,"t":49.5,"d":0.356},{"m":56,"t":49.875,"d":0.356},{"m":56,"t":50.25,"d":0.713},{"m":48,"t":51,"d":0.713},{"m":49,"t":51.75,"d":0.356},{"m":53,"t":52.125,"d":0.356},{"m":51,"t":52.5,"d":0.713},{"m":51,"t":53.25,"d":0.713},{"m":56,"t":54,"d":0.356},{"m":56,"t":54.375,"d":0.356},{"m":56,"t":54.75,"d":0.713},{"m":48,"t":55.5,"d":0.713},{"m":51,"t":56.25,"d":0.356},{"m":49,"t":56.625,"d":0.356},{"m":48,"t":57,"d":0.713},{"m":48,"t":57.75,"d":0.713},{"m":51,"t":58.5,"d":0.713},{"m":51,"t":59.25,"d":0.713},{"m":49,"t":60,"d":0.713},{"m":48,"t":60.75,"d":0.713},{"m":46,"t":61.5,"d":0.713},{"m":51,"t":62.25,"d":0.713},{"m":44,"t":63,"d":1.425},{"m":43,"t":64.5,"d":0.713},{"m":44,"t":65.25,"d":1.425},{"m":56,"t":81,"d":0.356},{"m":56,"t":81.375,"d":0.356},{"m":56,"t":81.75,"d":0.713},{"m":48,"t":82.5,"d":0.713},{"m":49,"t":83.25,"d":0.356},{"m":53,"t":83.625,"d":0.356},{"m":51,"t":84,"d":1.425},{"m":56,"t":85.5,"d":0.356},{"m":56,"t":85.875,"d":0.356},{"m":56,"t":86.25,"d":0.713},{"m":48,"t":87,"d":0.713},{"m":51,"t":87.75,"d":0.356},{"m":49,"t":88.125,"d":0.356},{"m":48,"t":88.5,"d":1.425},{"m":51,"t":90,"d":0.713},{"m":51,"t":90.75,"d":0.713},{"m":49,"t":91.5,"d":0.713},{"m":48,"t":92.25,"d":0.713},{"m":46,"t":93,"d":0.713},{"m":51,"t":93.75,"d":0.713},{"m":44,"t":94.5,"d":1.425},{"m":43,"t":96,"d":0.712},{"m":44,"t":96.75,"d":1.425},{"m":44,"t":99,"d":1.425},{"m":43,"t":100.5,"d":0.712},{"m":44,"t":101.25,"d":1.425},{"m":44,"t":103.5,"d":0.712},{"m":48,"t":104.25,"d":0.712},{"m":49,"t":105,"d":0.712},{"m":51,"t":105.75,"d":0.712},{"m":56,"t":106.5,"d":3.563}]}],"notation":{"m8":false,"fifths":-4,"fx":null,"voices":{"1":["R:3","R:3","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:1 Ab3:1","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:1 Ab3:1","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 Bb3:1 Bb3:1","C4:.5 Db4:.5 Eb4:1 Ab3:1","Db4:.5 C4:.5 Bb3:2","C4:.5 Db4:.5 Eb4:1 Ab3:1","C4:.5 Bb3:.5 Ab3:2","C4:1 Bb3:2","Eb4:1 Db4:2","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","C4:1 Ab3:1 Bb3:1","Eb3:2 R:1","C4:1 Ab3:1 Bb3:1","C4:1 Eb4~:2","Eb4:3","R:3"],"2":["R:3","R:3","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:1 Eb3:1","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","R:3","R:3","Eb3:2 Ab3:1","F3:3","Eb3:2 Ab3:1","F3:3","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:1 Eb3:1","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","R:3","R:3","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Eb3:.5 Ab3:1 C4:1","Bb3:.5 Ab3:.5 F3:1 G3:1","Ab3:.5 Bb3:.5 C4:1 Ab3:1","F3:.5 Ab3:.5 G3:2","Ab3:.5 Bb3:.5 C4:1 Ab3:1","Eb3:.5 Eb3:.5 Eb3:2","Ab3:1 Ab3:2","Ab3:1 F3:2","Eb3:1 F3:1 Db3:1","C3:2 R:1","Eb3:1 F3:1 Db3:1","C3:2 R:1","Eb3:1 F3:1 G3:1","Ab3:1 C4~:2","C4:3","R:3"],"3":["R:3","R:3","R:3","R:3","R:3","R:3","R:3","R:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:1 Eb3:1","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:1 C3:1","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","R:3","R:3","C3:2 Eb3:1","Db3:3","C3:2 Eb3:1","D3:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:1 Eb3:1","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:1 C3:1","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","R:3","R:3","R:3","R:3","R:3","R:3","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Db3:.5 F3:.5 Eb3:2","Ab3:.5 Ab3:.5 Ab3:1 C3:1","Eb3:.5 Db3:.5 C3:2","Eb3:1 Eb3:1 Db3:1","C3:1 Bb2:1 Eb3:1","Ab2:2 G2:1","Ab2:2 R:1","Ab2:2 G2:1","Ab2:2 R:1","Ab2:1 C3:1 Db3:1","Eb3:1 Ab3~:2","Ab3:3","R:3"]}}};
 // erwartet: window.SONG = { title, subtitle, bpm, duration, voices:[{key,name,color,notes:[{m,t,d}]}] }
 const SONG = window.SONG;
 const VC = {};
@@ -281,16 +291,20 @@ function initLyrics(){
 }
 initLyrics();
 
-// ===== Mitlaufende Notenzeile mit Liedtext (abcjs; SONG.notation = {m8, fifths, voices:{Stimme:[Takte 'Bb4:1.5 R:.5 ...']}}) =====
-// Alle Zeilen der Stimme werden EINMAL vorab gezeichnet; beim Abspielen wird nur umgeschaltet und eingefaerbt (kein Rendern -> kein Knacken).
-var NOT = SONG.notation, notVoice=null, notLines=[], notBars=null, notOn=true, notShown=-1, notCurEl=null, notGen=0;
+// ===== Noten (abcjs): Ansicht "blatt" = alle Zeilen im Seiteninhalt, scrollt mit; "zeile" = eine Zeile im Spieler; "aus" =====
+// SONG.notation = {m8, fifths, fx (Quinten je Takt oder null), voices:{Stimme:[Takte 'Bb4:1.5 R:.5 ...']}}
+// Alle Zeilen werden vorab gezeichnet; beim Abspielen wird nur markiert/geblaettert (kein Rendern -> kein Knacken).
+var NOT = SONG.notation, notVoice=null, notBars=null, notMode='blatt', notGen=0, notSets={};
 var KEYN=['Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#'];
-function notPrep(k){ let t=0, on=0, tie=false; return NOT.voices[k].map(b=>{ const ev=b.trim().split(/\s+/).map(x=>{ const [p,d]=x.split(':'); return {p:p.replace('~',''),tie:p.endsWith('~'),d:+d}; });
-  const len=ev.reduce((a,e)=>a+e.d,0); const r={start:t,len,ev,on0:on,tie0:tie};
-  ev.forEach(e=>{ if(e.p==='R'){ tie=false; return; } if(!tie) on++; tie=e.tie; }); t+=len; return r; }); }
+function notPrep(k){ let t=0, on=0, tie=false; const bars=NOT.voices[k].map((b,i)=>{ const ev=b.trim().split(/\s+/).map(x=>{ const [p,d]=x.split(':'); return {p:p.replace('~',''),tie:p.endsWith('~'),d:+d}; });
+    const len=ev.reduce((a,e)=>a+e.d,0); const r={start:t,len,ev,on0:on,tie0:tie,fx:(NOT.fx&&NOT.fx[i]!=null)?NOT.fx[i]:NOT.fifths};
+    ev.forEach(e=>{ if(e.p==='R'){ tie=false; return; } if(!tie) on++; tie=e.tie; }); t+=len; return r; });
+  // Grundtakt = haeufigste Taktlaenge; Auftakt, Schluss und geteilte Takte (zusammen ein voller Takt) behalten die Taktangabe
+  const cnt={}; bars.forEach(b=>cnt[b.len]=(cnt[b.len]||0)+1); const nom=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  bars.forEach((b,i)=>{ const p=bars[i-1], n=bars[i+1]; b.mlen = (b.len===nom||i===0||i===bars.length-1||(p&&Math.abs(p.len+b.len-nom)<1e-6)||(n&&Math.abs(b.len+n.len-nom)<1e-6)) ? nom : b.len; });
+  return bars; }
 function notMeter(L){ return (NOT.m8||L%1) ? (Math.round(L*2))+'/8' : L+'/4'; }
-function notPer(){ const w=(document.getElementById('notesBox')||{}).clientWidth||360; const q=w<420?8:w<600?11:14;
-  return Math.max(1,Math.round(q/Math.max(...notBars.slice(0,8).map(b=>b.len)))); }
+function notPer(w){ const q=w<420?6:w<640?8:12; return Math.max(1,Math.round(q/Math.max(...notBars.slice(0,8).map(b=>b.mlen)))); }
 var VALID=[32,24,16,12,8,6,4,3,2,1];
 function split16(n){ const out=[]; while(n>0){ const v=VALID.find(x=>x<=n); out.push(v); n-=v; } return out; }
 function abcPitch(p,sh){ const m=p.match(/^([A-G])(#|b)?(-?\d)$/); const o=+m[3]+(sh||0); const L=m[1];
@@ -298,67 +312,101 @@ function abcPitch(p,sh){ const m=p.match(/^([A-G])(#|b)?(-?\d)$/); const o=+m[3]
 // Tenor/Bariton: Violinschluessel mit 8 (eine Oktave hoeher notiert, wie im Chorsatz); sonst nach Lage
 function notClef(k){ const v=SONG.voices.find(x=>x.key===k); const avg=v.notes.reduce((a,n)=>a+n.m,0)/Math.max(1,v.notes.length);
   if((/^(T|Bar)$/.test(k)||/tenor|bariton/i.test(v.name))&&avg<64) return {c:'treble-8',sh:1}; return avg<57 ? {c:'bass',sh:0} : {c:'treble',sh:0}; }
-function lyrTok(v,i){ const s=v.lyr&&v.lyr[i]; if(!s) return '*'; const w=s[0]; if(w==='_') return '_';
-  return String(w).replace(/[*~|\\]/g,'').replace(/_/g,'~'); }
+function keyAltOf(f){ const a={}; const SH=['F','C','G','D','A','E','B']; if(f>0) SH.slice(0,f).forEach(l=>a[l]=1); if(f<0) SH.slice().reverse().slice(0,-f).forEach(l=>a[l]=-1); return a; }
+function lyrAt(v,i){ const s=v.lyr&&v.lyr[i]; return s?s[0]:null; }
+function lyrTok(w){ if(w==null) return '*'; if(w==='_') return '_'; return String(w).replace(/[*~|\\]/g,'').replace(/_/g,'~'); }
 function notBuild(k,from,to){
-  const keyAlt={}; const SH=['F','C','G','D','A','E','B']; const f=NOT.fifths; const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr);
-  if(f>0) SH.slice(0,f).forEach(l=>keyAlt[l]=1); if(f<0) SH.slice().reverse().slice(0,-f).forEach(l=>keyAlt[l]=-1);
-  const CL=notClef(k); let curM=notMeter(notBars[from].len);
-  let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[f+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n'; const list=[]; const w=[];
-  let on=notBars[from].on0, tie=notBars[from].tie0;
-  for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b]; const M=notMeter(bar.len); if(M!==curM){ abc+='[M:'+M+'] '; curM=M; }
-    const st={}; let pos=0, prevShort=false; const unit=(NOT.m8||bar.len%1)?1.5:1;
-    bar.ev.forEach(e=>{ const parts=split16(Math.round(e.d*4)); const atBeat=Math.abs(pos/unit-Math.round(pos/unit))<1e-6;
+  const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr); const CL=notClef(k);
+  let curF=notBars[from].fx, keyAlt=keyAltOf(curF), curM=notMeter(notBars[from].mlen);
+  // Taktangabe nur am Liedanfang oder bei Taktwechsel zeigen (wie im Notenblatt), sonst M:none
+  const showM = from===0 || notMeter(notBars[from-1].mlen)!==curM;
+  let abc='X:1\nL:1/16\nM:'+(showM?curM:'none')+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; const list=[]; const w=[];
+  let on=notBars[from].on0, tie=notBars[from].tie0, slur=false;
+  for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b];
+    if(bar.fx!==curF){ curF=bar.fx; keyAlt=keyAltOf(curF); abc+='[K:'+KEYN[curF+6]+' clef='+CL.c+'] '; }
+    const M=notMeter(bar.mlen); if(M!==curM){ abc+='[M:'+M+'] '; curM=M; }
+    const st={}; let pos=0, prevShort=false; const unit=(NOT.m8||bar.mlen%1)?1.5:1;
+    bar.ev.forEach((e,ei)=>{ let parts=split16(Math.round(e.d*4)); const atBeat=Math.abs(pos/unit-Math.round(pos/unit))<1e-6;
+      // Duole im x/8-Takt: zwei punktierte Achtel auf einer punktierten Viertel -> als "(2" mit zwei Achteln wie im Notenblatt
+      let duo=''; if(NOT.m8&&Math.abs(e.d-0.75)<1e-6){ const startPair=Math.abs(pos/1.5-Math.round(pos/1.5))<1e-6; if(startPair&&bar.ev[ei+1]&&Math.abs(bar.ev[ei+1].d-0.75)<1e-6) duo='(2'; parts=[2]; }
       const sp=(!prevShort||e.d>=1||atBeat)?' ':''; let txt;
-      if(e.p==='R'){ txt=parts.map(x=>'z'+(x>1?x:'')).join(' '); tie=false; }
+      if(e.p==='R'){ if(slur){ abc+=')'; slur=false; } txt=parts.map(x=>'z'+(x>1?x:'')).join(' '); tie=false; }
       else { const P=abcPitch(e.p,CL.sh); const lo=P.L+P.o; const cur=(lo in st)?st[lo]:(keyAlt[P.L]||0); let acc='';
         if(P.alt!==cur){ acc=P.alt===1?'^':P.alt===-1?'_':'='; st[lo]=P.alt; }
-        txt=parts.map((x,i)=>(i===0?acc:'')+P.s+(x>1?x:'')).join('-')+(e.tie?'-':'');
-        parts.forEach((x,i)=>{ w.push(i===0&&!tie ? lyrTok(v,on) : '*'); }); if(!tie) on++; tie=e.tie; }
-      let q=bar.start+pos; parts.forEach(x=>{ list.push({s:q,e:q+x/4}); q+=x/4; });
+        // Bindebogen ueber gebundene Silben (Melisma): Bogen beginnt an der Silbe, endet an der letzten "_"-Note
+        let pre='', post='';
+        if(hasL&&!tie){ const here=lyrAt(v,on), nxt=lyrAt(v,on+1);
+          if(here!=='_'&&nxt==='_'&&!slur){ pre='('; slur=true; }
+          else if(here==='_'&&nxt!=='_'&&slur){ post=')'; slur=false; } }
+        txt=pre+duo+parts.map((x,i)=>(i===0?acc:'')+P.s+(x>1?x:'')).join('-')+(e.tie?'-':'')+post;
+        parts.forEach((x,i)=>{ w.push(i===0&&!tie ? lyrTok(lyrAt(v,on)) : '*'); }); if(!tie) on++; tie=e.tie; }
+      let q=bar.start+pos; const pl=e.d/parts.length; parts.forEach(x=>{ const dd=duo||(NOT.m8&&Math.abs(e.d-0.75)<1e-6)?e.d:x/4; list.push({s:q,e:q+dd}); q+=dd; });
       abc+=sp+txt; pos+=e.d; prevShort=e.d<1; });
     abc+=' |'; }
+  if(slur) abc=abc.replace(/ \|$/,') |');
   if(hasL&&w.some(x=>x!=='*')){ let ws=''; w.forEach((t,i)=>{ ws+=t; if(i<w.length-1&&!/-$/.test(t)) ws+=' '; }); abc+='\nw: '+ws; }
   return {abc,list};
 }
-function notRenderLine(L){ if(L.done) return; L.done=true;
-  const box=document.getElementById('notesBox'); const width=Math.max(260,box.clientWidth-8);
-  const {abc,list}=notBuild(notVoice,L.from,L.to);
+function notSeekBeat(b){ seekTo(Math.max(0,b*60/SONG.bpm)); }
+function notRenderLine(set,L){ if(L.done) return; L.done=true;
+  const width=Math.max(260,set.box.clientWidth-8); const {abc,list}=notBuild(notVoice,L.from,L.to);
   const vo=ABCJS.renderAbc(L.inner,abc,{staffwidth:width,add_classes:true,paddingtop:0,paddingbottom:4,paddingleft:4,paddingright:4,responsive:'resize',foregroundColor:'#1a1714'})[0];
   L.els=[]; vo.lines.forEach(l=>l.staff&&l.staff[0].voices[0].forEach(el=>{ if(el.el_type==='note') L.els.push(el.abselem&&el.abselem.elemset?el.abselem.elemset:[]); }));
-  L.list=list; }
-function notBuildAll(){ // Zeilen anlegen; die aktuelle sofort, den Rest nach und nach (kleine Happen, nur wenn nicht gespielt wird oder in Pausen)
-  if(!window.ABCJS||!notVoice) return; const gen=++notGen; const box=document.getElementById('notesBox'); box.innerHTML=''; notLines=[]; notShown=-1; notCurEl=null;
-  const nb=notPer(); for(let i=0;i*nb<notBars.length;i++){ const div=document.createElement('div'); div.className='notline'; div.style.display='none'; const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene display-Styles -> aeusseres div steuert Sichtbarkeit
-    notLines.push({div,inner,from:i*nb,to:Math.min(notBars.length,i*nb+nb),done:false,list:[],els:[]}); }
+  L.list=list;
+  // Note antippen = von dort spielen; sonst Zeilenanfang
+  L.els.forEach((es,i)=>es.forEach(e=>{ e.style.cursor='pointer'; e.addEventListener('click',ev=>{ ev.stopPropagation(); if(list[i]) notSeekBeat(list[i].s); }); }));
+  L.div.onclick=()=>notSeekBeat(notBars[L.from].start); }
+function notBuildSet(name){ // name = 'blatt' | 'zeile'
+  const box=document.getElementById(name==='blatt'?'sheetBox':'notesBox'); const gen=notGen; box.innerHTML='';
+  const set={box,lines:[],lineOf:[],shown:-1,curEl:null}; notSets[name]=set;
+  // Zeilen nach Notenzahl fuellen (wie im Notenblatt: dichte Takte -> weniger Takte je Zeile); hoechstens 4 Takte
+  const target=Math.max(4,Math.floor((box.clientWidth||360)/60)); const ranges=[]; let a=0, cnt=0;
+  notBars.forEach((bar,b)=>{ const n=bar.ev.length; if(b>a&&(cnt+n>target||b-a>=4)){ ranges.push([a,b]); a=b; cnt=0; } cnt+=n; }); ranges.push([a,notBars.length]);
+  ranges.forEach(([from,to],li)=>{ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none';
+    const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene Styles -> aeusseres div steuert Sichtbarkeit
+    for(let b=from;b<to;b++) set.lineOf[b]=li;
+    set.lines.push({div,inner,from,to,done:false,list:[],els:[]}); });
   showNotes(currentTime(),true);
-  let i=0; const step=()=>{ if(gen!==notGen) return; for(let n=0;n<3&&i<notLines.length;n++,i++) notRenderLine(notLines[i]); if(i<notLines.length) setTimeout(step, playing?400:0); };
-  setTimeout(step, 50);
+  let i=0; const step=()=>{ if(gen!==notGen) return; for(let n=0;n<3&&i<set.lines.length;n++,i++) notRenderLine(set,set.lines[i]); if(i<set.lines.length) setTimeout(step, playing?400:0); };
+  setTimeout(step, 30);
 }
-function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); document.getElementById('notesSel').value=k; if(window.ABCJS&&notOn) notBuildAll(); }
+function notBuildAll(){ if(!window.ABCJS||!notVoice||!NOT) return; notGen++; notSets={}; document.getElementById('sheetBox').innerHTML=''; document.getElementById('notesBox').innerHTML='';
+  if(notMode==='blatt') notBuildSet('blatt'); else if(notMode==='zeile') notBuildSet('zeile'); notPad(); }
+function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); document.getElementById('notesSel').value=k; if(window.ABCJS) notBuildAll(); }
+let notUserScroll=0; window.addEventListener('touchmove',()=>notUserScroll=Date.now(),{passive:true}); window.addEventListener('wheel',()=>notUserScroll=Date.now(),{passive:true});
 function showNotes(t,force){
-  if(!NOT||!notOn||!window.ABCJS||!notVoice||!notLines.length) return;
+  if(!NOT||!window.ABCJS||!notVoice) return; const set=notSets[notMode]; if(!set||!set.lines.length) return;
   const beat=t*SONG.bpm/60; let b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); if(b<0) b=notBars.length-1;
-  const li=Math.min(notLines.length-1,Math.floor(b/(notLines[0].to-notLines[0].from))); const L=notLines[li];
-  if(li!==notShown||force){ if(notShown>=0&&notLines[notShown]) notLines[notShown].div.style.display='none'; notRenderLine(L); L.div.style.display='block'; notShown=li;
-    document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; }
-  const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===notCurEl) return;
+  const li=set.lineOf[b]!=null?set.lineOf[b]:set.lines.length-1; const L=set.lines[li];
+  if(li!==set.shown||force){ const old=set.lines[set.shown]; notRenderLine(set,L);
+    if(notMode==='zeile'){ if(old) old.div.style.display='none'; L.div.style.display='block'; document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; notPad(); }
+    else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
+      if(Date.now()-notUserScroll>4000){ const tr=document.querySelector('.transport'); const free=window.innerHeight-(tr?tr.offsetHeight:0); const r=L.div.getBoundingClientRect();
+        if(r.top<70||r.bottom>free-10) window.scrollTo({top:window.scrollY+r.top-Math.max(70,free*0.25),behavior:force?'auto':'smooth'}); } }
+    set.shown=li; }
+  const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===set.curEl) return;
   const col=(SONG.voices.find(v=>v.key===notVoice)||{}).color||'#c0392b';
-  if(notCurEl) notCurEl.forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
-  notCurEl=el; if(el) el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
+  if(set.curEl) set.curEl.forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
+  set.curEl=el; if(el) el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
 }
+// Platz unten = tatsaechliche Hoehe des Spielers (+Rand) -> Regler und Noten werden nie verdeckt
+function notPad(){ const tr=document.querySelector('.transport'); if(tr) document.body.style.paddingBottom=(tr.offsetHeight+16)+'px'; }
+if(window.ResizeObserver){ const tr=document.querySelector('.transport'); if(tr) new ResizeObserver(notPad).observe(tr); }
+window.addEventListener('load',notPad); setTimeout(notPad,300);
 (function initNotes(){
   if(!NOT) return;
-  try{ notOn = localStorage.getItem('sc_notes')!=='0'; }catch(e){}
+  document.getElementById('notectl').style.display='flex';
+  try{ notMode = localStorage.getItem('sc_notes_mode') || 'blatt'; }catch(e){}
+  const ms=document.getElementById('notesMode'); ms.value=notMode;
+  const applyMode=()=>{ document.body.classList.toggle('nm-zeile',notMode==='zeile'); document.body.classList.toggle('nm-blatt',notMode==='blatt'); notBuildAll(); notPad(); };
+  ms.onchange=e=>{ notMode=e.target.value; try{ localStorage.setItem('sc_notes_mode',notMode); }catch(_){} applyMode(); };
   const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('');
   sel.onchange=e=>{ notSet(e.target.value); if(LYRV[e.target.value]) setFollow(e.target.value); };
-  const btn=document.getElementById('notesBtn'); btn.style.display='';
-  const apply=()=>{ document.body.classList.toggle('has-notes',notOn); btn.classList.toggle('on',notOn); if(notOn) notBuildAll(); };
-  btn.onclick=()=>{ notOn=!notOn; try{ localStorage.setItem('sc_notes',notOn?'1':'0'); }catch(e){} apply(); };
   notVoice=follow||SONG.voices[0].key; notBars=notPrep(notVoice); sel.value=notVoice;
+  document.body.classList.toggle('nm-zeile',notMode==='zeile'); document.body.classList.toggle('nm-blatt',notMode==='blatt');
   const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js';
-  sc.onload=apply; document.head.appendChild(sc);
-  let rt=null; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(notOn&&!playing) notBuildAll(); },400); });
+  sc.onload=applyMode; document.head.appendChild(sc);
+  let rt=null, lw=window.innerWidth; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ notPad(); if(Math.abs(window.innerWidth-lw)>40&&!playing){ lw=window.innerWidth; notBuildAll(); } },400); });
 })();
 
 function tick(){
@@ -412,7 +460,7 @@ document.getElementById('backApp').onclick=e=>{
 // gleiche Firebase-Anmeldung), kommen Text und Aufnahmen aus /stimmcoach/<id> (Lesen nur fuer Angemeldete).
 function applyMembers(d){
   if(!d) return; const was=playing; if(was) pause();
-  if(Array.isArray(d.lyr)){ SONG.voices.forEach((v,i)=>{ if(d.lyr[i]) v.lyr=d.lyr[i]; }); buildLyr(); lyrShown=''; initLyrics(); if(typeof notBuildAll==='function'&&NOT&&notOn) notBuildAll(); }
+  if(Array.isArray(d.lyr)){ SONG.voices.forEach((v,i)=>{ if(d.lyr[i]) v.lyr=d.lyr[i]; }); buildLyr(); lyrShown=''; initLyrics(); if(typeof notBuildAll==='function'&&NOT) notBuildAll(); }
   if(Array.isArray(d.audio) && d.audio.length===SONG.voices.length){
     SONG.audio={}; SONG.voices.forEach((v,i)=>{ SONG.audio[v.key]=d.audio[i]; if(AUD[v.key]){ if(xo(d.audio[i])) AUD[v.key].crossOrigin='anonymous'; AUD[v.key].src=d.audio[i]; AUD[v.key].load(); } });
     if(!HAS_AUDIO){ HAS_AUDIO=true; const mb=document.getElementById('modeBtn'); mb.style.display=''; mb.onclick=()=>setMode(MODE==='gesang'?'klavier':'gesang'); }

@@ -360,7 +360,7 @@ function notBuildSet(name){ // name = 'blatt' | 'zeile'
   const box=document.getElementById(name==='blatt'?'sheetBox':'notesBox'); const gen=notGen; box.innerHTML='';
   const set={box,lines:[],lineOf:[],shown:-1,curEl:null}; notSets[name]=set;
   // Zeilen nach Notenzahl fuellen (wie im Notenblatt: dichte Takte -> weniger Takte je Zeile); hoechstens 4 Takte
-  const target=Math.max(4,Math.floor((box.clientWidth||360)/52)); const ranges=[]; let a=0, cnt=0;
+  const target=Math.max(4,Math.floor((box.clientWidth||360)/60)); const ranges=[]; let a=0, cnt=0;
   notBars.forEach((bar,b)=>{ const n=bar.ev.length; if(b>a&&(cnt+n>target||b-a>=4)){ ranges.push([a,b]); a=b; cnt=0; } cnt+=n; }); ranges.push([a,notBars.length]);
   ranges.forEach(([from,to],li)=>{ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none';
     const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene Styles -> aeusseres div steuert Sichtbarkeit
