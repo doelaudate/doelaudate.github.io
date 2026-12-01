@@ -394,7 +394,8 @@ function showNotes(t,force){
     else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
       // aktuelle Zeile im Notenblatt oben halten (eine Zeile davor bleibt sichtbar)
       if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); const prev=set.lines[li-1];
-        const top=(prev?prev.div.offsetTop+prev.div.offsetHeight*0.35:L.div.offsetTop)-8; sh.scrollTo({top:Math.max(0,top),behavior:force?'auto':'smooth'}); } }
+        const top=(prev?prev.div.offsetTop+prev.div.offsetHeight*0.35:L.div.offsetTop)-8; const tt=Math.max(0,top); sh.scrollTo({top:tt,behavior:force?'auto':'smooth'});
+        setTimeout(()=>{ if(Date.now()-notUserScroll>3000&&Math.abs(sh.scrollTop-Math.min(tt,sh.scrollHeight-sh.clientHeight))>30) sh.scrollTop=tt; },800); } } // falls sanftes Scrollen nicht laeuft
     set.shown=li; }
   const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===set.curEl) return;
   const col=(SONG.voices.find(v=>v.key===notVoice)||{}).color||'#c0392b';
