@@ -318,7 +318,7 @@ function lyrTok(w){ if(w==null) return '*'; if(w==='_') return '_'; return Strin
 function notBuild(k,from,to){
   const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr); const CL=notClef(k);
   let curF=notBars[from].fx, keyAlt=keyAltOf(curF), curM=notMeter(notBars[from].mlen);
-  let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n'; const list=[]; const w=[];
+  let abc='X:1\nL:1/16\nM:'+curM+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; const list=[]; const w=[];
   let on=notBars[from].on0, tie=notBars[from].tie0, slur=false;
   for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b];
     if(bar.fx!==curF){ curF=bar.fx; keyAlt=keyAltOf(curF); abc+='[K:'+KEYN[curF+6]+' clef='+CL.c+'] '; }
@@ -356,10 +356,14 @@ function notRenderLine(set,L){ if(L.done) return; L.done=true;
   L.div.onclick=()=>notSeekBeat(notBars[L.from].start); }
 function notBuildSet(name){ // name = 'blatt' | 'zeile'
   const box=document.getElementById(name==='blatt'?'sheetBox':'notesBox'); const gen=notGen; box.innerHTML='';
-  const set={box,lines:[],shown:-1,curEl:null}; notSets[name]=set; const nb=notPer(box.clientWidth||360);
-  for(let i=0;i*nb<notBars.length;i++){ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none';
+  const set={box,lines:[],lineOf:[],shown:-1,curEl:null}; notSets[name]=set;
+  // Zeilen nach Notenzahl fuellen (wie im Notenblatt: dichte Takte -> weniger Takte je Zeile); hoechstens 4 Takte
+  const target=Math.max(5,Math.floor((box.clientWidth||360)/40)); const ranges=[]; let a=0, cnt=0;
+  notBars.forEach((bar,b)=>{ const n=bar.ev.length; if(b>a&&(cnt+n>target||b-a>=4)){ ranges.push([a,b]); a=b; cnt=0; } cnt+=n; }); ranges.push([a,notBars.length]);
+  ranges.forEach(([from,to],li)=>{ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none';
     const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene Styles -> aeusseres div steuert Sichtbarkeit
-    set.lines.push({div,inner,from:i*nb,to:Math.min(notBars.length,i*nb+nb),done:false,list:[],els:[]}); }
+    for(let b=from;b<to;b++) set.lineOf[b]=li;
+    set.lines.push({div,inner,from,to,done:false,list:[],els:[]}); });
   showNotes(currentTime(),true);
   let i=0; const step=()=>{ if(gen!==notGen) return; for(let n=0;n<3&&i<set.lines.length;n++,i++) notRenderLine(set,set.lines[i]); if(i<set.lines.length) setTimeout(step, playing?400:0); };
   setTimeout(step, 30);
@@ -371,7 +375,7 @@ let notUserScroll=0; window.addEventListener('touchmove',()=>notUserScroll=Date.
 function showNotes(t,force){
   if(!NOT||!window.ABCJS||!notVoice) return; const set=notSets[notMode]; if(!set||!set.lines.length) return;
   const beat=t*SONG.bpm/60; let b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); if(b<0) b=notBars.length-1;
-  const per=set.lines[0].to-set.lines[0].from; const li=Math.min(set.lines.length-1,Math.floor(b/per)); const L=set.lines[li];
+  const li=set.lineOf[b]!=null?set.lineOf[b]:set.lines.length-1; const L=set.lines[li];
   if(li!==set.shown||force){ const old=set.lines[set.shown]; notRenderLine(set,L);
     if(notMode==='zeile'){ if(old) old.div.style.display='none'; L.div.style.display='block'; document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; notPad(); }
     else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
