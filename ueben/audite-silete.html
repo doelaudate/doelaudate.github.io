@@ -76,9 +76,11 @@ body.nm-blatt #sheet{display:block}
 body.nm-blatt{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;padding-bottom:0!important}
 body.nm-blatt .hdr{position:static;flex-shrink:0}
 body.nm-blatt .hint{display:none}
-body.nm-blatt .mixer,body.nm-blatt .notectl{flex-shrink:0}
+body.nm-blatt .notectl{flex-shrink:0}
+/* Regler eingeblendet und wenig Platz: Reglerbereich wird kleiner und scrollt, das Notenblatt behaelt eine Mindesthoehe */
+body.nm-blatt .mixer{flex-shrink:1;min-height:0;overflow-y:auto}
 body.nm-blatt.mix-hide .mixer{display:none}
-body.nm-blatt #sheet{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;margin-bottom:calc(var(--trh,280px) + 8px)}
+body.nm-blatt #sheet{flex:1 0 140px;min-height:140px;overflow-y:auto;-webkit-overflow-scrolling:touch;position:relative;margin-bottom:calc(var(--trh,280px) + 8px)}
 .mixbtn{display:none;background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .55rem;font-size:.72rem;cursor:pointer}
 body.nm-blatt .mixbtn{display:inline-block}
 #sheet .notline{border-radius:8px;padding:.15rem 0;cursor:pointer}
@@ -201,6 +203,8 @@ function makeAudioEls(){
     AUD[v.key]=el; if(!audRef) audRef=el;
     el.addEventListener('error',()=>{ if(!el.getAttribute('src')) return; const b=document.getElementById('memBadge'); if(b){ b.textContent='⚠️ Aufnahme „'+v.name+'“ lädt nicht (Fehler '+((el.error&&el.error.code)||'?')+'). Bitte Seite neu laden – sonst Martin Bescheid sagen. Klavier geht weiter (🎹).'; b.style.display=''; } });
     el.addEventListener('ended',()=>{ if(el===audRef && playing){ if(ab){ seekTo(ab.a); } else if(loop){ seekTo(0); } else { pause(); seekTo(0); } } });
+    // Bildschirm aus / Seite im Hintergrund: Zeitgeber werden gedrosselt, Audio-Ereignisse kommen weiter -> Abschnitt/Abgleich trotzdem pruefen
+    el.addEventListener('timeupdate',()=>{ if(el===audRef&&playing&&document.hidden) tickLogic(); });
   });
 }
 function ensureAudio(){
@@ -469,7 +473,9 @@ function showNotes(t,force){
     if(notMode==='zeile'){ if(old) old.div.style.display='none'; L.div.style.display='block'; document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; notPad(); }
     else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
       // aktuelle Zeile im Notenblatt oben halten (eine Zeile davor bleibt sichtbar)
-      if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); sh.scrollTo({top:notScrollTarget(set,li),behavior:force?'auto':'smooth'});
+      if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); const hoch=L.div.offsetHeight>sh.clientHeight*0.4; // hohe Zeilen: direkt springen statt weit gleiten
+        const fluessig=performance.now()-notFrameT<60&&notFrameGap<40; // ruckelt das Bild (Stromsparen, alte Handys), wuerde sanftes Gleiten haengen -> direkt springen
+        sh.scrollTo({top:notScrollTarget(set,li),behavior:force||hoch||!fluessig?'auto':'smooth'});
         setTimeout(()=>{ if(notSets.blatt===set&&set.shown===li) notKeepPos(set,30); },800); } } // falls sanftes Scrollen nicht laeuft
     set.shown=li; }
   // klingende Note je Stimme in deren Farbe markieren
@@ -482,9 +488,10 @@ function showNotes(t,force){
   set.curEl=set.curEls[0]||null;
 }
 // Platz unten = tatsaechliche Hoehe des Spielers (+Rand) -> Regler und Noten werden nie verdeckt
-function notPad(){ const tr=document.querySelector('.transport'); if(!tr) return; document.documentElement.style.setProperty('--trh',tr.offsetHeight+'px');
+var notTrh=0, notPadChk=0, notFrameT=0, notFrameGap=99;
+function notPad(){ const tr=document.querySelector('.transport'); if(!tr) return; notTrh=tr.offsetHeight; document.documentElement.style.setProperty('--trh',notTrh+'px');
   if(notMode==='blatt') document.body.style.paddingBottom=''; else document.body.style.paddingBottom=(tr.offsetHeight+16)+'px'; }
-if(window.ResizeObserver){ const tr=document.querySelector('.transport'); if(tr) new ResizeObserver(notPad).observe(tr); }
+if(window.ResizeObserver){ const tr=document.querySelector('.transport'); if(tr) new ResizeObserver(()=>requestAnimationFrame(notPad)).observe(tr); }
 window.addEventListener('load',notPad); setTimeout(notPad,300);
 (function initNotes(){
   if(!NOT) return;
@@ -496,7 +503,7 @@ window.addEventListener('load',notPad); setTimeout(notPad,300);
   // Regler im Notenblatt ein-/ausklappen (auf kleinen Bildschirmen zuerst eingeklappt, damit die Noten Platz haben)
   let mixHide=window.innerHeight<900; try{ const m=localStorage.getItem('sc_mix_hide'); if(m!==null) mixHide=m==='1'; }catch(_){}
   const mb=document.getElementById('mixBtn'); const applyMix=()=>{ document.body.classList.toggle('mix-hide',mixHide); mb.textContent=mixHide?'🎚 Regler zeigen':'🎚 Regler ausblenden'; };
-  mb.onclick=()=>{ mixHide=!mixHide; try{ localStorage.setItem('sc_mix_hide',mixHide?'1':'0'); }catch(_){} applyMix(); setTimeout(()=>showNotes(currentTime(),true),50); }; applyMix();
+  mb.onclick=()=>{ mixHide=!mixHide; try{ localStorage.setItem('sc_mix_hide',mixHide?'1':'0'); }catch(_){} applyMix(); notPad(); setTimeout(()=>showNotes(currentTime(),true),50); }; applyMix();
   const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('')+'<option value="*">Alle Stimmen</option>';
   sel.onchange=e=>{ const k=e.target.value; notAll=k==='*'; try{ localStorage.setItem('sc_notes_all',notAll?'1':'0'); }catch(_){}
     if(notAll){ if(window.ABCJS) notBuildAll(); return; } notSet(k); if(LYRV[k]) setFollow(k); };
@@ -529,6 +536,9 @@ function tick(){
   showNotes(t);
   document.getElementById('cur').textContent=fmt(t);
   document.getElementById('seek').value=Math.min(1000, (t/DUR)*1000);
+  // Spielerhoehe gegenpruefen (Textzeilen/Hinweise aendern sie beim Spielen) -> Noten nie unter dem Spieler
+  const nw=performance.now(); notFrameGap=notFrameGap*0.8+Math.min(200,nw-notFrameT)*0.2; notFrameT=nw; // Bildrate fuer sanftes Scrollen
+  if(nw-notPadChk>400){ notPadChk=nw; const tr=document.querySelector('.transport'); if(tr&&tr.offsetHeight!==notTrh) notPad(); }
   rafId=requestAnimationFrame(tick);
 }
 // ===== Abschnitt wiederholen (A–B): 1. Tipp = Anfang (Takt der aktuellen Stelle), 2. Tipp = Ende (bis Ende dieses Takts), 3. Tipp = aus =====
@@ -564,7 +574,7 @@ function cueTone(){ if(playing) pause(); ensureCtx(); if(ctx.state==='suspended'
   SONG.voices.forEach(v=>{ const n=v.notes[firstIdx(v.notes,t)]; if(!n) return; cueNote(n.m,at,1.3,v===own?0.2:0.11); if(v===own) ownM=n.m; });
   if(ownM!=null){ cueNote(ownM,at+1.5,1.5,0.26); tinfoSet('🎵 Einsatzton '+own.name+': '+DE_N[ownM%12],true); }
 }
-function seekTo(sec){ const was=playing; if(was) pause(); startOffset=Math.max(0,Math.min(DUR,sec)); document.getElementById('cur').textContent=fmt(startOffset); document.getElementById('seek').value=(startOffset/DUR)*1000; if(typeof showLyrics==='function') showLyrics(startOffset); if(typeof showNotes==='function') showNotes(startOffset); if(was) play(); }
+function seekTo(sec){ if(!isFinite(sec)) return; const was=playing; if(was) pause(); startOffset=Math.max(0,Math.min(DUR,sec)); document.getElementById('cur').textContent=fmt(startOffset); document.getElementById('seek').value=(startOffset/DUR)*1000; if(typeof showLyrics==='function') showLyrics(startOffset); if(typeof showNotes==='function') showNotes(startOffset); if(was) play(); }
 
 // ===== UI =====
 function buildMixer(){
@@ -663,7 +673,7 @@ async function offSave(still){
   }catch(e){ offBtnUI(); if(!still) alert('Speichern hat nicht geklappt: '+(e&&e.message||e)+'\nBitte mit Internet nochmal versuchen.'); }
   offBusy=false;
 }
-async function offDrop(){ const i=offInfo(); localStorage.removeItem('sc_off_'+SONG_ID); localStorage.removeItem('sc_mem_'+SONG_ID);
+async function offDrop(){ try{ localStorage.removeItem('sc_off_'+SONG_ID); localStorage.removeItem('sc_mem_'+SONG_ID); }catch(e){}
   try{ const c=await caches.open(OFF_C); await c.delete(offPage()); if(SONG.audio) for(const v of SONG.voices) await c.delete(new URL(SONG.audio[v.key],location.href).href); }catch(e){}
   offBtnUI(); tinfoSet('Offline-Kopie gelöscht.',true); }
 function offMemFresh(d){ const i=offInfo(); if(i&&navigator.onLine&&i.stand!==offStand()) offSave(true); } // Mitgliederfassung neu -> Kopie auffrischen
