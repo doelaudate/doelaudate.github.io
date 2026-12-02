@@ -10,7 +10,7 @@
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);
   min-height:100vh;max-width:540px;margin:0 auto;padding-bottom:7rem}
-.hdr{padding:1rem 1.1rem .7rem;border-bottom:1px solid var(--bd);position:sticky;top:0;
+.hdr{padding:1rem 1.1rem .7rem;padding-top:calc(1rem + env(safe-area-inset-top));border-bottom:1px solid var(--bd);position:sticky;top:0; /* iPhone: nicht unter Uhrzeit/Statusleiste */
   background:rgba(14,12,10,.97);backdrop-filter:blur(10px);z-index:50}
 .hdr h1{font-size:1.15rem;font-weight:600}
 .backapp{display:inline-flex;align-items:center;gap:.3rem;margin-bottom:.45rem;padding:.35rem .7rem;border:1px solid var(--bd);border-radius:999px;background:var(--bg3);color:var(--ink);font-size:.75rem;text-decoration:none}
@@ -31,7 +31,7 @@ input.vsl::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;b
 input.vsl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;cursor:pointer;background:var(--acc);border:none}
 .vpct{font-size:.64rem;color:var(--muted);min-width:2.2rem;text-align:right}
 .transport{position:fixed;bottom:0;left:0;right:0;max-width:540px;margin:0 auto;background:var(--bg2);
-  border-top:1px solid var(--bd);padding:.7rem 1rem 1rem;z-index:60}
+  border-top:1px solid var(--bd);padding:.7rem 1rem 1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));z-index:60}
 .seekrow{display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem}
 .time{font-size:.66rem;color:var(--muted);min-width:2.6rem}
 .tctrls{display:flex;align-items:center;justify-content:center;gap:.9rem;flex-wrap:wrap}
@@ -178,13 +178,21 @@ function ensureAudio(){
 }
 function audioPlay(){
   ensureAudio();
-  Object.values(AUD).forEach(el=>{ el.playbackRate=tempo; try{ el.currentTime=startOffset; }catch(e){} el.play().catch(()=>{}); });
+  // alle Spuren auf dieselbe Stelle, dann gleichzeitig starten (play() muss im Tipp-Ereignis bleiben - iPhone)
+  Object.values(AUD).forEach(el=>{ el.playbackRate=tempo; try{ el.currentTime=startOffset; }catch(e){} });
+  Object.values(AUD).forEach(el=>{ el.play().catch(()=>{}); });
+  syncUntil=performance.now()+3000; // in den ersten Sekunden besonders genau nachziehen (Spuren starten auf dem iPhone unterschiedlich schnell)
 }
 function audioPause(){ Object.values(AUD).forEach(el=>el.pause()); }
-let lastSync=0;
-function audioSync(){ const nw=performance.now(); if(nw-lastSync<500) return; lastSync=nw;   // Spuren gemeinsam halten (Abweichung > 40 ms nachziehen)
-  if(!audRef) return; const t=audRef.currentTime;
-  Object.values(AUD).forEach(el=>{ if(el!==audRef && Math.abs(el.currentTime-t)>0.12){ try{ el.currentTime=t; }catch(e){} } });
+// Spuren gemeinsam halten: kleine Abweichung -> Tempo der Spur kurz um wenige Prozent anpassen (unhoerbar, kein Knacken),
+// grosse Abweichung (> 0,25 s, z. B. wenn eine Spur auf dem iPhone spaeter startet) -> einmal hart nachziehen.
+let lastSync=0, syncUntil=0;
+function audioSync(){ const nw=performance.now(); if(nw-lastSync<(nw<syncUntil?100:250)) return; lastSync=nw;
+  if(!audRef||audRef.paused) return; const t=audRef.currentTime;
+  Object.values(AUD).forEach(el=>{ if(el===audRef) return; const diff=el.currentTime-t;
+    if(Math.abs(diff)>0.25){ try{ el.currentTime=t+0.05*tempo; }catch(e){} el.playbackRate=tempo; }
+    else if(Math.abs(diff)>0.015){ el.playbackRate=tempo*(1-Math.max(-0.06,Math.min(0.06,diff*1.5))); }
+    else if(el.playbackRate!==tempo) el.playbackRate=tempo; });
 }
 function anySolo(){ return SONG.voices.some(v=>VC[v.key].solo); }
 function effGain(key){
