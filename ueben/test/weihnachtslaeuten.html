@@ -264,7 +264,7 @@ function play(){
   tick();
 }
 function pause(){ if(ctx) startOffset=currentTime(); playing=false; document.getElementById('playBtn').textContent='▶'; clearInterval(timer); if(MODE==='gesang') audioPause(); else if(ctx) fadeOutAll(); cancelAnimationFrame(rafId); }
-function currentTime(){ if(!playing||!ctx) return startOffset; if(MODE==='gesang') return (audRef&&!audRef.paused&&!audRef.muted) ? audRef.currentTime : startOffset; // waehrend des Ladens an der Startstelle bleiben return startOffset+Math.max(0, ctx.currentTime-startCtxTime)*tempo; }
+function currentTime(){ if(!playing||!ctx) return startOffset; if(MODE==='gesang') return (audRef&&!audRef.paused&&!audRef.muted) ? audRef.currentTime : startOffset; /* waehrend des Ladens an der Startstelle bleiben */ return startOffset+Math.max(0, ctx.currentTime-startCtxTime)*tempo; }
 function setMode(m){ const was=playing; if(was) pause(); MODE=m; const b=document.getElementById('modeBtn'); if(b){ b.textContent = m==='gesang' ? '🎤 Gesang' : '🎹 Klavier'; b.title = m==='gesang' ? 'Gesang (Chorstimmen) – umschalten auf Klavier' : 'Klavier – umschalten auf Gesang'; } if(was) play(); }
 function fmt(s){ s=Math.max(0,s); return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); }
 // ===== Liedtext (optional: voice.lyr = je Note [silbe, neueZeile, strophe] oder 0) =====
