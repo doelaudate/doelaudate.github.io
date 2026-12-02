@@ -176,21 +176,31 @@ function ensureAudio(){
     el.addEventListener('ended',()=>{ if(el===audRef && playing){ if(loop){ seekTo(0); } else { pause(); seekTo(0); } } });
   });
 }
-function audioPlay(){
-  ensureAudio();
-  // alle Spuren auf dieselbe Stelle, dann gleichzeitig starten (play() muss im Tipp-Ereignis bleiben - iPhone)
-  Object.values(AUD).forEach(el=>{ el.playbackRate=tempo; try{ el.currentTime=startOffset; }catch(e){} });
-  Object.values(AUD).forEach(el=>{ el.play().catch(()=>{}); });
-  syncUntil=performance.now()+3000; // in den ersten Sekunden besonders genau nachziehen (Spuren starten auf dem iPhone unterschiedlich schnell)
+function waitFor(cond,ms){ return new Promise(ok=>{ const t0=performance.now(); const chk=()=>{ if(cond()||performance.now()-t0>ms) ok(); else setTimeout(chk,50); }; chk(); }); }
+let audGen=0;
+async function audioPlay(){
+  ensureAudio(); const els=Object.values(AUD); const gen=++audGen; const btn=document.getElementById('playBtn');
+  els.forEach(el=>{ el.playbackRate=tempo; });
+  // Erstes Abspielen: Spuren sind noch nicht geladen. Im Tipp stumm anstossen (iPhone erlaubt Abspielen nur im Tipp),
+  // warten bis ALLE geladen sind, dann gemeinsam an derselben Stelle starten -> kein Versatz zwischen den Stimmen.
+  if(!els.every(el=>el.readyState>=3)){
+    els.forEach(el=>{ el.muted=true; el.play().catch(()=>{}); });
+    btn.textContent='…'; await waitFor(()=>els.every(el=>el.readyState>=3), 10000);
+    els.forEach(el=>{ el.pause(); el.muted=false; }); if(gen!==audGen||!playing) return; btn.textContent='⏸';
+  }
+  els.forEach(el=>{ try{ el.currentTime=startOffset; }catch(e){} });
+  await waitFor(()=>els.every(el=>!el.seeking&&el.readyState>=3), 3000); if(gen!==audGen||!playing) return;
+  els.forEach(el=>{ el.play().catch(()=>{}); });
+  syncUntil=performance.now()+3000; // in den ersten Sekunden besonders genau nachziehen
 }
-function audioPause(){ Object.values(AUD).forEach(el=>el.pause()); }
+function audioPause(){ audGen++; Object.values(AUD).forEach(el=>el.pause()); }
 // Spuren gemeinsam halten: kleine Abweichung -> Tempo der Spur kurz um wenige Prozent anpassen (unhoerbar, kein Knacken),
 // grosse Abweichung (> 0,25 s, z. B. wenn eine Spur auf dem iPhone spaeter startet) -> einmal hart nachziehen.
 let lastSync=0, syncUntil=0;
 function audioSync(){ const nw=performance.now(); if(nw-lastSync<(nw<syncUntil?100:250)) return; lastSync=nw;
-  if(!audRef||audRef.paused) return; const t=audRef.currentTime;
-  Object.values(AUD).forEach(el=>{ if(el===audRef) return; const diff=el.currentTime-t;
-    if(Math.abs(diff)>0.25){ try{ el.currentTime=t+0.05*tempo; }catch(e){} el.playbackRate=tempo; }
+  if(!audRef||audRef.paused||audRef.seeking) return; const t=audRef.currentTime;
+  Object.values(AUD).forEach(el=>{ if(el===audRef||el.seeking||el.readyState<3) return; const diff=el.currentTime-t;   // waehrend Laden/Springen nicht eingreifen
+    if(Math.abs(diff)>0.25){ if(nw-(el._hs||0)<1500) return; el._hs=nw; try{ el.currentTime=t+0.05*tempo; }catch(e){} el.playbackRate=tempo; }
     else if(Math.abs(diff)>0.015){ el.playbackRate=tempo*(1-Math.max(-0.06,Math.min(0.06,diff*1.5))); }
     else if(el.playbackRate!==tempo) el.playbackRate=tempo; });
 }
@@ -254,7 +264,7 @@ function play(){
   tick();
 }
 function pause(){ if(ctx) startOffset=currentTime(); playing=false; document.getElementById('playBtn').textContent='▶'; clearInterval(timer); if(MODE==='gesang') audioPause(); else if(ctx) fadeOutAll(); cancelAnimationFrame(rafId); }
-function currentTime(){ if(!playing||!ctx) return startOffset; if(MODE==='gesang') return audRef ? audRef.currentTime : startOffset; return startOffset+Math.max(0, ctx.currentTime-startCtxTime)*tempo; }
+function currentTime(){ if(!playing||!ctx) return startOffset; if(MODE==='gesang') return (audRef&&!audRef.paused&&!audRef.muted) ? audRef.currentTime : startOffset; /* waehrend des Ladens an der Startstelle bleiben */ return startOffset+Math.max(0, ctx.currentTime-startCtxTime)*tempo; }
 function setMode(m){ const was=playing; if(was) pause(); MODE=m; const b=document.getElementById('modeBtn'); if(b){ b.textContent = m==='gesang' ? '🎤 Gesang' : '🎹 Klavier'; b.title = m==='gesang' ? 'Gesang (Chorstimmen) – umschalten auf Klavier' : 'Klavier – umschalten auf Gesang'; } if(was) play(); }
 function fmt(s){ s=Math.max(0,s); return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); }
 // ===== Liedtext (optional: voice.lyr = je Note [silbe, neueZeile, strophe] oder 0) =====
