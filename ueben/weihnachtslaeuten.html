@@ -34,7 +34,7 @@ input.vsl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;cursor:poin
   border-top:1px solid var(--bd);padding:.7rem 1rem 1rem;padding-bottom:calc(1rem + env(safe-area-inset-bottom));z-index:60}
 .seekrow{display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem}
 .time{font-size:.66rem;color:var(--muted);min-width:2.6rem}
-.tctrls{display:flex;align-items:center;justify-content:center;gap:.9rem;flex-wrap:wrap}
+.tctrls{display:flex;align-items:center;justify-content:center;gap:.55rem;flex-wrap:wrap}
 .tctrls .play,.tctrls .tbtn{flex-shrink:0}
 .tbtn{background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:8px;
   padding:.5rem .7rem;font-size:.85rem;cursor:pointer}
@@ -42,7 +42,28 @@ input.vsl::-moz-range-thumb{width:16px;height:16px;border-radius:50%;cursor:poin
   font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .tempo{display:flex;align-items:center;gap:.4rem;font-size:.7rem;color:var(--muted)}
 .tempo select{background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .4rem;font-size:.72rem}
-.loopbtn.on{background:#1a3a2a;color:#50d090;border-color:#2a5a3a}
+.loopbtn.on,.abbtn.on{background:#1a3a2a;color:#50d090;border-color:#2a5a3a}
+.abbtn{font-size:.74rem;font-weight:700;padding:.5rem .55rem}
+.abbtn.wait{background:#3a321a;color:#e8c060;border-color:#5a4a2a}
+.tinfo{display:none;font-size:.7rem;color:#8fd8b0;text-align:center;margin-top:.45rem;line-height:1.35}
+.tinfo.show{display:block}
+#sheet .notline.ab{box-shadow:inset 4px 0 0 #3fae78}
+.sbtn{background:var(--bg3);border:1px solid var(--bd);color:var(--ink);border-radius:6px;padding:.3rem .5rem;font-size:.72rem;cursor:pointer;line-height:1.1}
+.sbtn:disabled{opacity:.35}
+.sbtn.ok{color:#50d090;border-color:#2a5a3a}
+/* niedrige Handys (iPhone SE/8 u. ae.): Notenblatt braucht den Platz - Kopf kompakt, Textstreifen weg (Text steht unter den Noten) */
+@media (max-height:760px){
+  body.nm-blatt .hdr{padding-top:calc(.45rem + env(safe-area-inset-top));padding-bottom:.4rem}
+  body.nm-blatt .hdr .sub:not(#memBadge){display:none}
+  body.nm-blatt .hdr h1{font-size:.98rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  body.nm-blatt .backapp{margin-bottom:.3rem;padding:.25rem .6rem}
+  body.nm-blatt .lyr{display:none!important}
+  body.nm-blatt .notectl{padding-bottom:.5rem;gap:.45rem}
+  .transport{padding-top:.5rem}
+  .seekrow{margin-bottom:.45rem}
+  .tctrls{gap:.45rem}
+  .play{width:2.9rem;height:2.9rem}
+}
 .hint{font-size:.68rem;color:var(--muted);padding:0 1rem 1rem;line-height:1.5}
 body.has-lyr{padding-bottom:12.5rem}
 .notes{display:none;margin:0 0 .55rem;background:#f7f2e8;border-radius:10px;padding:.3rem .4rem .1rem;color:#1a1714}
@@ -95,10 +116,12 @@ body.has-lyr .lyr{display:block}
   <div class="mlbl">Stimmen — laut/leise · M = stumm · S = solo</div>
   <div id="mix"></div>
 </div>
-<div class="notectl" id="notectl">🎼 Noten
-  <select id="notesMode"><option value="blatt">ganzes Notenblatt</option><option value="zeile">mitlaufende Zeile (im Spieler)</option><option value="aus">aus</option></select>
-  Stimme <select id="notesSel"></select>
-  <button class="mixbtn" id="mixBtn" type="button">🎚 Regler</button></div>
+<div class="notectl" id="notectl">🎼
+  <select id="notesMode" title="Noten-Ansicht"><option value="blatt">Notenblatt</option><option value="zeile">Zeile im Spieler</option><option value="aus">Noten aus</option></select>
+  <select id="notesSel" title="Stimme im Notenblatt"></select>
+  <button class="sbtn" id="szMinus" type="button" title="Noten kleiner">A−</button><button class="sbtn" id="szPlus" type="button" title="Noten größer">A+</button>
+  <button class="mixbtn" id="mixBtn" type="button">🎚 Regler</button>
+  <button class="sbtn" id="offBtn" type="button" title="Lied auf diesem Gerät speichern – Üben ohne Internet" style="display:none">⬇ Offline</button></div>
 <div id="sheet"><div class="sheetinfo">Tipp: Note antippen = von dort abspielen</div><div id="sheetBox"></div></div>
 <div class="hint">Tipp: Stelle deine eigene Stimme laut und die anderen leise – oder „Solo" für nur deine Stimme. Mit „Tempo" kannst du langsamer üben.</div>
 
@@ -118,9 +141,11 @@ body.has-lyr .lyr{display:block}
     <span class="time" id="dur">0:00</span>
   </div>
   <div class="tctrls">
-    <button class="tbtn loopbtn" id="loopBtn" title="Wiederholen">🔁</button>
+    <button class="tbtn loopbtn" id="loopBtn" title="Ganzes Lied wiederholen">🔁</button>
+    <button class="tbtn abbtn" id="abBtn" title="Abschnitt wiederholen: am Anfang tippen, am Ende nochmal tippen">A–B</button>
     <button class="tbtn" id="backBtn" title="Zum Anfang">⏮</button>
     <button class="play" id="playBtn">▶</button>
+    <button class="tbtn" id="cueBtn" title="Einsatzton: Akkord, dann Ton der eigenen Stimme">🎵</button>
     <div class="tempo">Tempo
       <select id="tempoSel">
         <option value="0.5">50%</option><option value="0.6">60%</option>
@@ -130,6 +155,7 @@ body.has-lyr .lyr{display:block}
     </div>
     <button class="tbtn modebtn" id="modeBtn" style="display:none;width:auto;padding:0 .7rem;font-size:.72rem"></button>
   </div>
+  <div class="tinfo" id="tinfo"></div>
 </div>
 
 <script>
@@ -165,17 +191,23 @@ let MODE = HAS_AUDIO ? 'gesang' : 'klavier';
 const AUD = {}; let audRef=null, audReady=false;
 // Aufnahmen von fremder Adresse (Firebase-Speicher der Mitgliederfassung) mit CORS laden - ohne gibt Web Audio nur Stille aus
 function xo(u){ try{ return new URL(u, location.href).origin!==location.origin; }catch(e){ return false; } }
-function ensureAudio(){
-  ensureCtx(); if(audReady) return; audReady=true;
+// Aufnahme-Elemente schon beim Oeffnen der Seite anlegen und vorladen (kuerzere Wartezeit beim ersten ▶);
+// an den Mischer (Web Audio) werden sie erst beim ersten Abspielen angeschlossen.
+function makeAudioEls(){
+  if(audRef||!HAS_AUDIO) return;
   SONG.voices.forEach(v=>{
-    const el=new Audio(); if(xo(SONG.audio[v.key])) el.crossOrigin='anonymous'; el.src=SONG.audio[v.key]; el.preload='auto';
+    const el=new Audio(); if(xo(SONG.audio[v.key])) el.crossOrigin='anonymous'; el.preload='auto'; el.src=SONG.audio[v.key];
     el.preservesPitch=true; el.mozPreservesPitch=true; el.webkitPreservesPitch=true;   // langsamer ueben ohne tiefere Stimme
-    ctx.createMediaElementSource(el).connect(voiceGain[v.key]);
     AUD[v.key]=el; if(!audRef) audRef=el;
-    el.addEventListener('error',()=>{ const b=document.getElementById('memBadge'); if(b){ b.textContent='⚠️ Aufnahme „'+v.name+'“ lädt nicht (Fehler '+((el.error&&el.error.code)||'?')+'). Bitte Seite neu laden – sonst Martin Bescheid sagen. Klavier geht weiter (🎹).'; b.style.display=''; } });
-    el.addEventListener('ended',()=>{ if(el===audRef && playing){ if(loop){ seekTo(0); } else { pause(); seekTo(0); } } });
+    el.addEventListener('error',()=>{ if(!el.getAttribute('src')) return; const b=document.getElementById('memBadge'); if(b){ b.textContent='⚠️ Aufnahme „'+v.name+'“ lädt nicht (Fehler '+((el.error&&el.error.code)||'?')+'). Bitte Seite neu laden – sonst Martin Bescheid sagen. Klavier geht weiter (🎹).'; b.style.display=''; } });
+    el.addEventListener('ended',()=>{ if(el===audRef && playing){ if(ab){ seekTo(ab.a); } else if(loop){ seekTo(0); } else { pause(); seekTo(0); } } });
   });
 }
+function ensureAudio(){
+  ensureCtx(); makeAudioEls(); if(audReady) return; audReady=true;
+  SONG.voices.forEach(v=>{ ctx.createMediaElementSource(AUD[v.key]).connect(voiceGain[v.key]); });
+}
+window.addEventListener('load',()=>setTimeout(()=>{ try{ makeAudioEls(); }catch(e){} },300));
 function waitFor(cond,ms){ return new Promise(ok=>{ const t0=performance.now(); const chk=()=>{ if(cond()||performance.now()-t0>ms) ok(); else setTimeout(chk,50); }; chk(); }); }
 let audGen=0;
 async function audioPlay(){
@@ -254,7 +286,8 @@ function schedule(){
 }
 
 function play(){
-  ensureCtx(); if(ctx.state==='suspended') ctx.resume();
+  ensureCtx(); if(ctx.state==='suspended') ctx.resume(); stopCue();
+  if(ab&&(startOffset<ab.a-0.01||startOffset>=ab.b-0.05)) startOffset=ab.a;   // Abschnitt aktiv -> dort beginnen
   playing=true; document.getElementById('playBtn').textContent='⏸';
   if(MODE==='gesang'){ audioPlay(); updateGains(); tick(); return; }
   startCtxTime=ctx.currentTime+0.06; // offset bleibt
@@ -307,7 +340,7 @@ function showLyrics(t){
   document.getElementById('lyrVerse').textContent=L.verses>1?('Strophe '+line.vs):'';
   document.getElementById('lyrLine').querySelectorAll('.sy.now').forEach(e=>e.style.color=v.color);
 }
-function setFollow(k){ if(!LYRV[k]) return; follow=k; if(typeof notSet==='function'&&NOT&&k!==notVoice) notSet(k); lyrShown=''; document.getElementById('lyrSel').value=k; showLyrics(currentTime()); }
+function setFollow(k){ if(!LYRV[k]) return; follow=k; if(typeof notSet==='function'&&NOT&&!notAll&&k!==notVoice) notSet(k); lyrShown=''; document.getElementById('lyrSel').value=k; showLyrics(currentTime()); }
 function initLyrics(){
   const ks=SONG.voices.filter(v=>LYRV[v.key]);
   if(!ks.length) return;
@@ -343,14 +376,22 @@ function notClef(k){ const v=SONG.voices.find(x=>x.key===k); const avg=v.notes.r
 function keyAltOf(f){ const a={}; const SH=['F','C','G','D','A','E','B']; if(f>0) SH.slice(0,f).forEach(l=>a[l]=1); if(f<0) SH.slice().reverse().slice(0,-f).forEach(l=>a[l]=-1); return a; }
 function lyrAt(v,i){ const s=v.lyr&&v.lyr[i]; return s?s[0]:null; }
 function lyrTok(w){ if(w==null) return '*'; if(w==='_') return '_'; return String(w).replace(/[*~|\\]/g,'').replace(/_/g,'~'); }
-function notBuild(k,from,to){
+// Kopf einer Notenzeile: Taktangabe nur am Liedanfang oder bei Taktwechsel (wie im Notenblatt), sonst M:none
+function notHead(from,clef){ const curM=notMeter(notBars[from].mlen); const showM = from===0 || notMeter(notBars[from-1].mlen)!==curM;
+  return 'X:1\nL:1/16\nM:'+(showM?curM:'none')+'\nK:'+KEYN[notBars[from].fx+6]+(clef?' clef='+clef:'')+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; }
+var NOTB={}; function notBarsOf(k){ return NOTB[k]||(NOTB[k]=notPrep(k)); }
+// eine Stimme: Zeile mit Text darunter
+function notBuild(k,from,to){ const r=notBody(k,notBarsOf(k),from,to); return {abc:notHead(from,r.clef)+r.body+(r.w?'\nw: '+r.w:''), parts:[{key:k,list:r.list}]}; }
+// alle Stimmen untereinander (Partitur), jede mit eigenem Text
+function notBuildMulti(from,to){ let abc=notHead(from,null)+'%%score '+SONG.voices.map((v,i)=>'v'+i).join(' ')+'\n'; const parts=[];
+  SONG.voices.forEach((v,i)=>{ const r=notBody(v.key,notBarsOf(v.key),from,to); abc+='V:v'+i+' clef='+r.clef+' name="'+String(v.key).replace(/"/g,'')+'"\n'+r.body+'\n'+(r.w?'w: '+r.w+'\n':''); parts.push({key:v.key,list:r.list}); });
+  return {abc,parts}; }
+function notBody(k,bars,from,to){
   const v=SONG.voices.find(x=>x.key===k); const hasL=!!(v&&v.lyr); const CL=notClef(k);
-  let curF=notBars[from].fx, keyAlt=keyAltOf(curF), curM=notMeter(notBars[from].mlen);
-  // Taktangabe nur am Liedanfang oder bei Taktwechsel zeigen (wie im Notenblatt), sonst M:none
-  const showM = from===0 || notMeter(notBars[from-1].mlen)!==curM;
-  let abc='X:1\nL:1/16\nM:'+(showM?curM:'none')+'\nK:'+KEYN[curF+6]+' clef='+CL.c+'\n%%vocalfont Helvetica 12\n%%stretchlast 1\n'; const list=[]; const w=[];
-  let on=notBars[from].on0, tie=notBars[from].tie0, slur=false;
-  for(let b=from;b<to&&b<notBars.length;b++){ const bar=notBars[b];
+  let curF=bars[from].fx, keyAlt=keyAltOf(curF), curM=notMeter(bars[from].mlen);
+  let abc=''; const list=[]; const w=[];
+  let on=bars[from].on0, tie=bars[from].tie0, slur=false;
+  for(let b=from;b<to&&b<bars.length;b++){ const bar=bars[b];
     if(bar.fx!==curF){ curF=bar.fx; keyAlt=keyAltOf(curF); abc+='[K:'+KEYN[curF+6]+' clef='+CL.c+'] '; }
     const M=notMeter(bar.mlen); if(M!==curM){ abc+='[M:'+M+'] '; curM=M; }
     const st={}; let pos=0, prevShort=false; const unit=(NOT.m8||bar.mlen%1)?1.5:1;
@@ -372,37 +413,54 @@ function notBuild(k,from,to){
       abc+=sp+txt; pos+=e.d; prevShort=e.d<1; });
     abc+=' |'; }
   if(slur) abc=abc.replace(/ \|$/,') |');
-  if(hasL&&w.some(x=>x!=='*')){ let ws=''; w.forEach((t,i)=>{ ws+=t; if(i<w.length-1&&!/-$/.test(t)) ws+=' '; }); abc+='\nw: '+ws; }
-  return {abc,list};
+  let ws=''; if(hasL&&w.some(x=>x!=='*')){ w.forEach((t,i)=>{ ws+=t; if(i<w.length-1&&!/-$/.test(t)) ws+=' '; }); }
+  return {body:abc,w:ws,list,clef:CL.c};
 }
 function notSeekBeat(b){ seekTo(Math.max(0,b*60/SONG.bpm)); }
-function notRenderLine(set,L){ if(L.done) return; L.done=true;
-  const width=Math.max(260,set.box.clientWidth-8); const {abc,list}=notBuild(notVoice,L.from,L.to);
-  const vo=ABCJS.renderAbc(L.inner,abc,{staffwidth:width,add_classes:true,paddingtop:0,paddingbottom:4,paddingleft:4,paddingright:4,responsive:'resize',foregroundColor:'#1a1714'})[0];
-  L.els=[]; vo.lines.forEach(l=>l.staff&&l.staff[0].voices[0].forEach(el=>{ if(el.el_type==='note') L.els.push(el.abselem&&el.abselem.elemset?el.abselem.elemset:[]); }));
-  L.list=list;
+// Notengroesse: kleinere Zeichenbreite -> abcjs skaliert auf volle Breite hoch = groessere Noten, weniger Takte je Zeile
+var notScale=1; try{ notScale=Math.min(1.6,Math.max(0.8,+localStorage.getItem('sc_notes_scale')||1)); }catch(e){}
+var NOT_SIZES=[0.8,0.9,1,1.15,1.3,1.45,1.6];
+var notAll=false; // true = alle Stimmen (Partitur) im Notenblatt
+function notRenderLine(set,L){ if(L.done) return; L.done=true; L.div.style.minHeight='';
+  const width=Math.max(190,(set.box.clientWidth-8)/notScale); const r=set.all?notBuildMulti(L.from,L.to):notBuild(notVoice,L.from,L.to);
+  const vo=ABCJS.renderAbc(L.inner,r.abc,{staffwidth:width,add_classes:true,paddingtop:0,paddingbottom:4,paddingleft:4,paddingright:4,responsive:'resize',foregroundColor:'#1a1714'})[0];
+  L.parts=r.parts.map(p=>({key:p.key,list:p.list,els:[]}));
+  vo.lines.forEach(l=>l.staff&&l.staff.forEach((st,si)=>{ const P=L.parts[si]; if(!P||!st.voices[0]) return; st.voices[0].forEach(el=>{ if(el.el_type==='note') P.els.push(el.abselem&&el.abselem.elemset?el.abselem.elemset:[]); }); }));
   // Note antippen = von dort spielen; sonst Zeilenanfang
-  L.els.forEach((es,i)=>es.forEach(e=>{ e.style.cursor='pointer'; e.addEventListener('click',ev=>{ ev.stopPropagation(); if(list[i]) notSeekBeat(list[i].s); }); }));
+  L.parts.forEach(P=>P.els.forEach((es,i)=>es.forEach(e=>{ e.style.cursor='pointer'; e.addEventListener('click',ev=>{ ev.stopPropagation(); if(P.list[i]) notSeekBeat(P.list[i].s); }); })));
+  L.list=L.parts[0].list; L.els=L.parts[0].els;
   L.div.onclick=()=>notSeekBeat(notBars[L.from].start); }
 function notBuildSet(name){ // name = 'blatt' | 'zeile'
   const box=document.getElementById(name==='blatt'?'sheetBox':'notesBox'); const gen=notGen; box.innerHTML='';
-  const set={box,lines:[],lineOf:[],shown:-1,curEl:null}; notSets[name]=set;
+  const all=notAll&&name==='blatt'; // Partitur nur im Notenblatt (im Spieler waere sie zu hoch)
+  const set={box,lines:[],lineOf:[],shown:-1,curEls:[],all}; notSets[name]=set;
   // Zeilen nach Notenzahl fuellen (wie im Notenblatt: dichte Takte -> weniger Takte je Zeile); hoechstens 4 Takte
-  const target=Math.max(4,Math.floor((box.clientWidth||360)/60)); const ranges=[]; let a=0, cnt=0;
-  notBars.forEach((bar,b)=>{ const n=bar.ev.length; if(b>a&&(cnt+n>target||b-a>=4)){ ranges.push([a,b]); a=b; cnt=0; } cnt+=n; }); ranges.push([a,notBars.length]);
-  ranges.forEach(([from,to],li)=>{ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none';
+  const target=Math.max(3,Math.floor((box.clientWidth||360)/(60*notScale))); const ranges=[]; let a=0, cnt=0;
+  const nIn=b=>all?Math.max(...SONG.voices.map(v=>notBarsOf(v.key)[b].ev.length)):notBars[b].ev.length;
+  notBars.forEach((bar,b)=>{ const n=nIn(b); if(b>a&&(cnt+n>target||b-a>=4)){ ranges.push([a,b]); a=b; cnt=0; } cnt+=n; }); ranges.push([a,notBars.length]);
+  const ph=Math.round(76*notScale*(all?SONG.voices.length*0.95:1))+'px';
+  ranges.forEach(([from,to],li)=>{ const div=document.createElement('div'); div.className='notline'; if(name==='zeile') div.style.display='none'; else div.style.minHeight=ph; // Platzhalter, bis die Zeile gezeichnet ist
     const inner=document.createElement('div'); div.appendChild(inner); box.appendChild(div); // abcjs setzt am Zielelement eigene Styles -> aeusseres div steuert Sichtbarkeit
     for(let b=from;b<to;b++) set.lineOf[b]=li;
-    set.lines.push({div,inner,from,to,done:false,list:[],els:[]}); });
-  showNotes(currentTime(),true);
-  let i=0; const step=()=>{ if(gen!==notGen) return; for(let n=0;n<3&&i<set.lines.length;n++,i++) notRenderLine(set,set.lines[i]); if(i<set.lines.length) setTimeout(step, playing?400:0); };
+    set.lines.push({div,inner,from,to,done:false,list:[],els:[],parts:[]}); });
+  showNotes(currentTime(),true); if(name==='blatt') notMarkAB();
+  let i=0; const step=()=>{ if(gen!==notGen) return; let oben=false;
+    for(let n=0;n<3&&i<set.lines.length;n++,i++){ if(i<=set.shown) oben=true; notRenderLine(set,set.lines[i]); }
+    if(oben&&name==='blatt') notKeepPos(set); // Zeilen oberhalb haben ihre echte Hoehe bekommen -> Position nachfuehren
+    if(i<set.lines.length) setTimeout(step, playing?400:0); };
   setTimeout(step, 30);
 }
 function notBuildAll(){ if(!window.ABCJS||!notVoice||!NOT) return; notGen++; notSets={}; document.getElementById('sheetBox').innerHTML=''; document.getElementById('notesBox').innerHTML='';
   if(notMode==='blatt') notBuildSet('blatt'); else if(notMode==='zeile') notBuildSet('zeile'); notPad(); }
-function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notPrep(k); document.getElementById('notesSel').value=k; if(window.ABCJS) notBuildAll(); }
+function notSet(k){ if(!NOT||!NOT.voices[k]) return; notVoice=k; notBars=notBarsOf(k); if(!notAll) document.getElementById('notesSel').value=k; if(window.ABCJS) notBuildAll(); }
 // Selbst im Notenblatt gescrollt? -> 3 s nicht automatisch mitscrollen (nur echte Finger-/Mausbewegung im Notenblatt zaehlt)
 let notUserScroll=0; (function(){ const sh=document.getElementById('sheet'); if(!sh) return; ['touchmove','wheel'].forEach(ev=>sh.addEventListener(ev,()=>notUserScroll=Date.now(),{passive:true})); })();
+// Zielposition: aktuelle Zeile oben, ein Stueck der vorigen Zeile bleibt sichtbar
+function notScrollTarget(set,li){ const L=set.lines[li], prev=set.lines[li-1]; const sh=document.getElementById('sheet');
+  const hoch=L.div.offsetHeight>sh.clientHeight*0.4; // hohe Zeilen (Partitur, grosse Noten): aktuelle Zeile ganz oben
+  return Math.max(0,(prev&&!hoch?prev.div.offsetTop+prev.div.offsetHeight*0.35:L.div.offsetTop)-(hoch?4:8)); }
+function notKeepPos(set,tol){ if(notMode!=='blatt'||set.shown<0||Date.now()-notUserScroll<=3000) return; const sh=document.getElementById('sheet');
+  const tt=notScrollTarget(set,set.shown); if(Math.abs(sh.scrollTop-Math.min(tt,sh.scrollHeight-sh.clientHeight))>(tol||4)) sh.scrollTop=tt; }
 function showNotes(t,force){
   if(!NOT||!window.ABCJS||!notVoice) return; const set=notSets[notMode]; if(!set||!set.lines.length) return;
   const beat=t*SONG.bpm/60; let b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); if(b<0) b=notBars.length-1;
@@ -411,14 +469,17 @@ function showNotes(t,force){
     if(notMode==='zeile'){ if(old) old.div.style.display='none'; L.div.style.display='block'; document.getElementById('notesInfo').textContent='Takt '+(L.from+1)+'–'+L.to+' von '+notBars.length; notPad(); }
     else { if(old) old.div.classList.remove('cur'); L.div.classList.add('cur');
       // aktuelle Zeile im Notenblatt oben halten (eine Zeile davor bleibt sichtbar)
-      if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); const prev=set.lines[li-1];
-        const top=(prev?prev.div.offsetTop+prev.div.offsetHeight*0.35:L.div.offsetTop)-8; const tt=Math.max(0,top); sh.scrollTo({top:tt,behavior:force?'auto':'smooth'});
-        setTimeout(()=>{ if(Date.now()-notUserScroll>3000&&Math.abs(sh.scrollTop-Math.min(tt,sh.scrollHeight-sh.clientHeight))>30) sh.scrollTop=tt; },800); } } // falls sanftes Scrollen nicht laeuft
+      if(Date.now()-notUserScroll>3000){ const sh=document.getElementById('sheet'); sh.scrollTo({top:notScrollTarget(set,li),behavior:force?'auto':'smooth'});
+        setTimeout(()=>{ if(notSets.blatt===set&&set.shown===li) notKeepPos(set,30); },800); } } // falls sanftes Scrollen nicht laeuft
     set.shown=li; }
-  const i=L.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); const el=i>=0?L.els[i]:null; if(el===set.curEl) return;
-  const col=(SONG.voices.find(v=>v.key===notVoice)||{}).color||'#c0392b';
-  if(set.curEl) set.curEl.forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
-  set.curEl=el; if(el) el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); });
+  // klingende Note je Stimme in deren Farbe markieren
+  const n=Math.max(L.parts.length,set.curEls.length);
+  for(let pi=0;pi<n;pi++){ const P=L.parts[pi]; let el=null;
+    if(P){ const i=P.list.findIndex(x=>beat>=x.s-1e-6&&beat<x.e-1e-6); el=i>=0?P.els[i]||null:null; }
+    const old=set.curEls[pi]; if(el===old) continue;
+    if(old) old.forEach(e=>{ e.setAttribute('fill','#1a1714'); e.setAttribute('stroke','#1a1714'); });
+    set.curEls[pi]=el; if(el){ const col=(SONG.voices.find(v=>v.key===P.key)||{}).color||'#c0392b'; el.forEach(e=>{ e.setAttribute('fill',col); e.setAttribute('stroke',col); }); } }
+  set.curEl=set.curEls[0]||null;
 }
 // Platz unten = tatsaechliche Hoehe des Spielers (+Rand) -> Regler und Noten werden nie verdeckt
 function notPad(){ const tr=document.querySelector('.transport'); if(!tr) return; document.documentElement.style.setProperty('--trh',tr.offsetHeight+'px');
@@ -436,24 +497,72 @@ window.addEventListener('load',notPad); setTimeout(notPad,300);
   let mixHide=window.innerHeight<900; try{ const m=localStorage.getItem('sc_mix_hide'); if(m!==null) mixHide=m==='1'; }catch(_){}
   const mb=document.getElementById('mixBtn'); const applyMix=()=>{ document.body.classList.toggle('mix-hide',mixHide); mb.textContent=mixHide?'🎚 Regler zeigen':'🎚 Regler ausblenden'; };
   mb.onclick=()=>{ mixHide=!mixHide; try{ localStorage.setItem('sc_mix_hide',mixHide?'1':'0'); }catch(_){} applyMix(); setTimeout(()=>showNotes(currentTime(),true),50); }; applyMix();
-  const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('');
-  sel.onchange=e=>{ notSet(e.target.value); if(LYRV[e.target.value]) setFollow(e.target.value); };
-  notVoice=follow||SONG.voices[0].key; notBars=notPrep(notVoice); sel.value=notVoice;
+  const sel=document.getElementById('notesSel'); sel.innerHTML=SONG.voices.map(v=>'<option value="'+v.key+'">'+escH(v.name)+'</option>').join('')+'<option value="*">Alle Stimmen</option>';
+  sel.onchange=e=>{ const k=e.target.value; notAll=k==='*'; try{ localStorage.setItem('sc_notes_all',notAll?'1':'0'); }catch(_){}
+    if(notAll){ if(window.ABCJS) notBuildAll(); return; } notSet(k); if(LYRV[k]) setFollow(k); };
+  notVoice=follow||SONG.voices[0].key; notBars=notBarsOf(notVoice);
+  try{ notAll=localStorage.getItem('sc_notes_all')==='1'; }catch(_){} sel.value=notAll?'*':notVoice;
+  // Notengroesse A− / A+
+  const szM=document.getElementById('szMinus'), szP=document.getElementById('szPlus');
+  const szUI=()=>{ const i=NOT_SIZES.indexOf(notScale); szM.disabled=i<=0; szP.disabled=i>=NOT_SIZES.length-1; };
+  const szSet=d=>{ let i=NOT_SIZES.indexOf(notScale); if(i<0) i=2; i=Math.max(0,Math.min(NOT_SIZES.length-1,i+d)); notScale=NOT_SIZES[i]; try{ localStorage.setItem('sc_notes_scale',notScale); }catch(_){} szUI(); if(window.ABCJS) notBuildAll(); };
+  if(NOT_SIZES.indexOf(notScale)<0) notScale=1; szM.onclick=()=>szSet(-1); szP.onclick=()=>szSet(1); szUI();
   document.body.classList.toggle('nm-zeile',notMode==='zeile'); document.body.classList.toggle('nm-blatt',notMode==='blatt');
   const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js';
   sc.onload=applyMode; document.head.appendChild(sc);
   let rt=null, lw=window.innerWidth; window.addEventListener('resize',()=>{ clearTimeout(rt); rt=setTimeout(()=>{ notPad(); if(Math.abs(window.innerWidth-lw)>40&&!playing){ lw=window.innerWidth; notBuildAll(); } },400); });
 })();
 
-function tick(){
+// Ablauf (Stimmen gleichhalten, Abschnitt/Ende) laeuft ueber einen eigenen Zeitgeber - auch wenn der Bildschirm aus ist
+// oder das Bild ruckelt; die Bildwiederholung zeichnet nur Text/Noten/Zeit.
+function tickLogic(){ if(!playing) return false;
   if(MODE==='gesang') audioSync();
+  const t=currentTime();
+  if(ab&&t>=ab.b-0.02){ seekTo(ab.a); return true; }   // Abschnitt A–B wiederholen
+  if(t>=DUR){ if(loop){ seekTo(0); } else { pause(); seekTo(0); } return true; }
+  return false; }
+setInterval(tickLogic,40);
+function tick(){
+  if(tickLogic()) return;
   const t=currentTime();
   showLyrics(t);
   showNotes(t);
   document.getElementById('cur').textContent=fmt(t);
   document.getElementById('seek').value=Math.min(1000, (t/DUR)*1000);
-  if(t>=DUR){ if(loop){ seekTo(0); } else { pause(); seekTo(0); return; } }
   rafId=requestAnimationFrame(tick);
+}
+// ===== Abschnitt wiederholen (A–B): 1. Tipp = Anfang (Takt der aktuellen Stelle), 2. Tipp = Ende (bis Ende dieses Takts), 3. Tipp = aus =====
+var ab=null, abWait=null;
+function abBarAt(t){ if(!NOT||!notBars) return null; const beat=t*SONG.bpm/60; const b=notBars.findIndex(x=>beat<x.start+x.len-1e-6); return b<0?notBars.length-1:b; }
+function abBarT(b){ return b>=notBars.length?DUR:Math.min(DUR,notBars[b].start*60/SONG.bpm); }
+function abClick(){ const t=currentTime();
+  if(ab){ ab=null; abWait=null; abUI(); return; }
+  if(abWait==null){ abWait=NOT?abBarAt(t):t; abUI(); return; }
+  if(NOT){ let b1=abWait, b2=abBarAt(t); if(b2<b1){ const x=b1; b1=b2; b2=x; } ab={b1,b2,a:abBarT(b1),b:abBarT(b2+1)}; }
+  else { let a=abWait, b=t; if(b<a){ const x=a; a=b; b=x; } if(b-a<1) b=Math.min(DUR,a+1); ab={a,b}; }
+  abWait=null; abUI(); if(playing&&(currentTime()<ab.a||currentTime()>=ab.b)) seekTo(ab.a); else if(!playing) seekTo(ab.a);
+}
+function abUI(){ const btn=document.getElementById('abBtn'); btn.classList.toggle('on',!!ab); btn.classList.toggle('wait',abWait!=null);
+  btn.textContent=ab?'A–B ✓':abWait!=null?'B?':'A–B';
+  tinfoSet(ab?('🔁 Abschnitt '+(NOT?'Takt '+(ab.b1+1)+'–'+(ab.b2+1):fmt(ab.a)+'–'+fmt(ab.b))+' wird wiederholt · nochmal A–B = aus')
+    :abWait!=null?('Anfang: Takt '+(NOT?abWait+1:fmt(abWait))+' · jetzt zum Ende spielen oder die Endnote antippen, dann nochmal A–B'):'');
+  notMarkAB(); }
+function notMarkAB(){ const set=notSets&&notSets.blatt; if(!set) return; set.lines.forEach(L=>L.div.classList.toggle('ab',!!(ab&&NOT&&L.from<=ab.b2&&L.to-1>=ab.b1))); }
+var tinfoBase='', tinfoTmr=null;
+function tinfoSet(txt,temp){ const el=document.getElementById('tinfo'); if(!temp){ tinfoBase=txt; if(tinfoTmr) return; } else { clearTimeout(tinfoTmr); tinfoTmr=setTimeout(()=>{ tinfoTmr=null; tinfoSet(tinfoBase); },3500); }
+  el.textContent=txt; el.classList.toggle('show',!!txt); if(typeof notPad==='function') notPad(); }
+// ===== Einsatzton: Akkord aller Stimmen an der aktuellen Stelle, danach der Ton der eigenen Stimme (Solo- bzw. Text-/Notenstimme) =====
+var cueNodes=[];
+const DE_N=['C','Cis','D','Es','E','F','Fis','G','As','A','B','H'];
+function cueNote(m,at,dur,pk){ const o=ctx.createOscillator(), g=ctx.createGain(); o.setPeriodicWave(wave); o.frequency.value=midiToFreq(m); o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(pk,at+0.012); g.gain.setTargetAtTime(pk*0.6,at+0.012,0.3); g.gain.setTargetAtTime(0,at+dur-0.09,0.03);
+  o.start(at); o.stop(at+dur+0.2); o.onended=()=>{ try{ g.disconnect(); }catch(e){} }; cueNodes.push({o,g}); }
+function stopCue(){ if(!ctx) return; const now=ctx.currentTime; cueNodes.forEach(n=>{ try{ n.g.gain.cancelScheduledValues(now); n.g.gain.setTargetAtTime(0,now,0.01); n.o.stop(now+0.06); }catch(e){} }); cueNodes=[]; }
+function cueTone(){ if(playing) pause(); ensureCtx(); if(ctx.state==='suspended') ctx.resume(); stopCue();
+  const t=currentTime(); const own=SONG.voices.find(v=>VC[v.key].solo)||SONG.voices.find(v=>v.key===(follow||notVoice))||SONG.voices[0];
+  const at=ctx.currentTime+0.06; let ownM=null;
+  SONG.voices.forEach(v=>{ const n=v.notes[firstIdx(v.notes,t)]; if(!n) return; cueNote(n.m,at,1.3,v===own?0.2:0.11); if(v===own) ownM=n.m; });
+  if(ownM!=null){ cueNote(ownM,at+1.5,1.5,0.26); tinfoSet('🎵 Einsatzton '+own.name+': '+DE_N[ownM%12],true); }
 }
 function seekTo(sec){ const was=playing; if(was) pause(); startOffset=Math.max(0,Math.min(DUR,sec)); document.getElementById('cur').textContent=fmt(startOffset); document.getElementById('seek').value=(startOffset/DUR)*1000; if(typeof showLyrics==='function') showLyrics(startOffset); if(typeof showNotes==='function') showNotes(startOffset); if(was) play(); }
 
@@ -481,6 +590,8 @@ document.getElementById('dur').textContent=fmt(DUR);
 document.getElementById('playBtn').onclick=()=>{ playing?pause():play(); };
 document.getElementById('backBtn').onclick=()=>seekTo(0);
 document.getElementById('loopBtn').onclick=e=>{ loop=!loop; e.target.classList.toggle('on',loop); };
+document.getElementById('abBtn').onclick=abClick;
+document.getElementById('cueBtn').onclick=cueTone;
 document.getElementById('seek').oninput=e=>{ seekTo((e.target.value/1000)*DUR); };
 if(HAS_AUDIO){ const mb=document.getElementById('modeBtn'); mb.style.display=''; mb.onclick=()=>setMode(MODE==='gesang'?'klavier':'gesang'); setMode('gesang');
   const h=document.querySelector('.hint'); if(h) h.textContent='Tipp: Stelle deine eigene Stimme laut und die anderen leise – oder „Solo" für nur deine Stimme. Mit „Tempo" langsamer üben; „🎤 Gesang / 🎹 Klavier" schaltet zwischen gesungenen Chorstimmen und Klavierton um.'; }
@@ -500,24 +611,68 @@ function applyMembers(d){
   if(Array.isArray(d.audio) && d.audio.length===SONG.voices.length){
     SONG.audio={}; SONG.voices.forEach((v,i)=>{ SONG.audio[v.key]=d.audio[i]; if(AUD[v.key]){ if(xo(d.audio[i])) AUD[v.key].crossOrigin='anonymous'; AUD[v.key].src=d.audio[i]; AUD[v.key].load(); } });
     if(!HAS_AUDIO){ HAS_AUDIO=true; const mb=document.getElementById('modeBtn'); mb.style.display=''; mb.onclick=()=>setMode(MODE==='gesang'?'klavier':'gesang'); }
-    setMode('gesang');
+    setMode('gesang'); try{ makeAudioEls(); }catch(e){}   // Mitglieder-Aufnahmen gleich vorladen
   }
   const b=document.getElementById('memBadge'); if(b) b.style.display='';
   if(was) play();
 }
+// Offline gespeichert? Dann liegen die Mitgliederdaten (nur auf diesem Geraet, nur solange angemeldet) auch lokal.
+var SONG_ID=decodeURIComponent((location.pathname.split('/').pop()||'').replace(/.html$/,''));
+var memData=null, memDoneFn=null; var memDone=new Promise(ok=>{ memDoneFn=ok; setTimeout(ok,10000); });
+function memLocal(){ try{ return JSON.parse(localStorage.getItem('sc_mem_'+SONG_ID)||'null'); }catch(e){ return null; } }
+// Abgemeldet: geschuetzte Texte und Mitglieder-Aufnahmen von diesem Geraet entfernen
+function memForget(){ try{ Object.keys(localStorage).filter(k=>k.indexOf('sc_mem_')===0).forEach(k=>{ localStorage.removeItem(k); localStorage.removeItem('sc_off_'+k.slice(7)); }); }catch(e){}
+  try{ if(window.caches) caches.open('stimmcoach-offline').then(c=>c.keys().then(ks=>ks.forEach(r=>{ if(r.url.indexOf('firebasestorage.googleapis.com')>=0) c.delete(r); }))).catch(()=>{}); }catch(e){} }
 (function(){
-  const id=decodeURIComponent((location.pathname.split('/').pop()||'').replace(/.html$/,'')); if(!id) return;
+  const id=SONG_ID; if(!id) return;
   const CFG={apiKey:"AIzaSyDtiIn1UzexFOmjBgr12SAerbjw_n8_pLo",authDomain:"chor-doelau.firebaseapp.com",databaseURL:"https://chor-doelau-default-rtdb.europe-west1.firebasedatabase.app",projectId:"chor-doelau"};
   const load=src=>new Promise((ok,no)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=ok; sc.onerror=no; document.head.appendChild(sc); });
+  const offlineMem=why=>{ const s=memLocal(); if(s){ memData=s; applyMembers(s); memStat('📴 Ohne Internet – gespeicherte Mitgliederfassung'); } else memStat(why); memDoneFn(); };
   load('https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js').then(()=>load('https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js')).then(()=>{
     if(!firebase.apps.length) firebase.initializeApp(CFG);
-    const off=firebase.auth().onAuthStateChanged(async u=>{ off(); if(!u){ memHint(); return; }
+    const off=firebase.auth().onAuthStateChanged(async u=>{ off(); if(!u){ memForget(); memHint(); memDoneFn(); return; }
       try{ const tok=await u.getIdToken(); const r=await fetch(CFG.databaseURL+'/stimmcoach/'+encodeURIComponent(id)+'.json?auth='+tok, {cache:'no-store'});
-        if(!r.ok){ memStat('⚠️ Angemeldet, aber Mitgliederdaten nicht ladbar (Fehler '+r.status+')'); return; }
-        const d=await r.json(); if(d) applyMembers(d); else if(!HAS_AUDIO) memStat('Angemeldet – für dieses Lied gibt es noch keine Mitgliederfassung'); }
-      catch(e){ memStat('⚠️ Angemeldet, Mitgliederdaten-Fehler: '+(e&&e.message||e)); }
+        if(!r.ok){ memStat('⚠️ Angemeldet, aber Mitgliederdaten nicht ladbar (Fehler '+r.status+')'); memDoneFn(); return; }
+        const d=await r.json(); if(d){ memData=d; applyMembers(d); offMemFresh(d); } else if(!HAS_AUDIO) memStat('Angemeldet – für dieses Lied gibt es noch keine Mitgliederfassung'); memDoneFn(); }
+      catch(e){ offlineMem('⚠️ Angemeldet, Mitgliederdaten-Fehler: '+(e&&e.message||e)); }
     });
-  }).catch(()=>memStat('⚠️ Anmeldedienst nicht erreichbar – Klavier geht (🎹)'));
+  }).catch(()=>offlineMem('⚠️ Anmeldedienst nicht erreichbar – Klavier geht (🎹)'));
+})();
+// ===== Offline ueben: Seite, Notenzeichner und Aufnahmen auf dem Geraet speichern =====
+var OFF_C='stimmcoach-offline', OFF_OK=('serviceWorker' in navigator)&&('caches' in window)&&!!SONG_ID;
+var OFF_LIBS=['https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.4/abcjs-basic-min.js','https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js','https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js'];
+function offPage(){ return location.origin+location.pathname; }
+function offInfo(){ try{ return JSON.parse(localStorage.getItem('sc_off_'+SONG_ID)||'null'); }catch(e){ return null; } }
+function offStand(){ return document.lastModified+'|'+((memData&&memData.stand)||''); }
+function offBtnUI(t){ const b=document.getElementById('offBtn'); if(!b) return; const i=offInfo(); b.classList.toggle('ok',!!i&&!t); b.textContent=t||(i?'✓ Offline':'⬇ Offline');
+  b.title=i?'Auf diesem Gerät gespeichert – geht ohne Internet. Antippen = Kopie löschen.':'Lied auf diesem Gerät speichern – Üben ohne Internet'; }
+async function offGet(u){ // erst mit CORS (lesbar), sonst undurchsichtig (reicht fuer Skripte)
+  try{ const r=await fetch(u,{mode:'cors',cache:'no-cache'}); if(r.ok) return r; }catch(e){}
+  const r=await fetch(u,{mode:'no-cors'}); if(r.type==='opaque'||r.ok) return r; throw new Error('HTTP '+r.status); }
+var offBusy=false;
+async function offSave(still){
+  if(!OFF_OK||offBusy) return; offBusy=true;
+  try{ await navigator.serviceWorker.register('/ueben/sw.js',{scope:'/ueben/'}); }catch(e){ offBusy=false; if(!still) alert('Offline-Speichern geht in diesem Browser nicht ('+(e&&e.message||e)+').'); return; }
+  try{ if(!still) offBtnUI('⬇ …'); await memDone;
+    const files=[offPage()].concat(OFF_LIBS); if(HAS_AUDIO&&SONG.audio) SONG.voices.forEach(v=>files.push(new URL(SONG.audio[v.key],location.href).href));
+    const c=await caches.open(OFF_C); let n=0;
+    for(const u of files){ if(!still) offBtnUI('⬇ '+(++n)+'/'+files.length); const r=await offGet(u); await c.put(u,r); }
+    if(memData) localStorage.setItem('sc_mem_'+SONG_ID,JSON.stringify(memData));
+    localStorage.setItem('sc_off_'+SONG_ID,JSON.stringify({stand:offStand(),am:new Date().toISOString().slice(0,10),n:files.length}));
+    offBtnUI(); if(!still) tinfoSet('✓ Gespeichert – dieses Lied geht jetzt auch ohne Internet (auch im Flugmodus).',true);
+  }catch(e){ offBtnUI(); if(!still) alert('Speichern hat nicht geklappt: '+(e&&e.message||e)+'\nBitte mit Internet nochmal versuchen.'); }
+  offBusy=false;
+}
+async function offDrop(){ const i=offInfo(); localStorage.removeItem('sc_off_'+SONG_ID); localStorage.removeItem('sc_mem_'+SONG_ID);
+  try{ const c=await caches.open(OFF_C); await c.delete(offPage()); if(SONG.audio) for(const v of SONG.voices) await c.delete(new URL(SONG.audio[v.key],location.href).href); }catch(e){}
+  offBtnUI(); tinfoSet('Offline-Kopie gelöscht.',true); }
+function offMemFresh(d){ const i=offInfo(); if(i&&navigator.onLine&&i.stand!==offStand()) offSave(true); } // Mitgliederfassung neu -> Kopie auffrischen
+(function offInit(){ if(!OFF_OK) return; const b=document.getElementById('offBtn'); b.style.display=''; offBtnUI();
+  b.onclick=()=>{ if(offInfo()){ if(confirm('Offline-Kopie dieses Lieds von diesem Gerät löschen?')) offDrop(); } else offSave(false); };
+  // Gespeichert, aber Seite/Aufnahmen inzwischen neu oder Kopie vom Browser geraeumt -> still auffrischen (nur mit Internet)
+  window.addEventListener('load',()=>setTimeout(async()=>{ const i=offInfo(); if(!i||!navigator.onLine) return; await memDone;
+    let ok=false; try{ ok=!!(await (await caches.open(OFF_C)).match(offPage())); }catch(e){}
+    if(!ok||i.stand!==offStand()) offSave(true); else navigator.serviceWorker.register('/ueben/sw.js',{scope:'/ueben/'}).catch(()=>{}); },1500));
 })();
 // Statuszeile (Fehlersuche): Text + Stand der Seite
 function memStat(t){ const b=document.getElementById('memBadge'); if(!b) return; b.textContent=t+' · Seite vom '+document.lastModified.slice(0,16); b.style.display=''; }
