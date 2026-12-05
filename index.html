@@ -1467,6 +1467,12 @@ html.dark a:focus-visible,html.dark button:focus-visible{outline-color:rgba(120,
       <div id="konsole-stats" style="font-size:.85rem;color:#555;line-height:1.8"></div>
     </div>
     </div>
+    <div class="konsole-pane" id="kp-uebestat">
+    <div class="konsole-section">
+      <div class="konsole-title">🎧 Übe-Statistik – wer übt was</div>
+      <div id="uebestat-box"></div>
+    </div>
+    </div>
     <div class="konsole-pane" id="kp-daten">
     <div class="konsole-section">
       <div class="konsole-title">🗑️ Automatisches Löschen</div>
@@ -1668,6 +1674,7 @@ html.dark a:focus-visible,html.dark button:focus-visible{outline-color:rgba(120,
       <button class="km" data-g="app" data-kp="benutzer" onclick="konsoleNav('benutzer')">👥 Benutzer</button>
       <button class="km" data-g="app" data-kp="sicherheit" onclick="konsoleNav('sicherheit')">🔑 Sicherheit</button>
       <button class="km" data-g="daten" data-kp="uebersicht" onclick="konsoleNav('uebersicht')">📊 Übersicht</button>
+      <button class="km" data-g="daten" data-kp="uebestat" onclick="konsoleNav('uebestat')">🎧 Übe-Statistik</button>
       <button class="km" data-g="daten" data-kp="datenpflege" onclick="konsoleNav('datenpflege')">🩺 Datenpflege</button>
       <button class="km" data-g="daten" data-kp="daten" onclick="konsoleNav('daten')">💾 Daten &amp; Backup</button>
       </div>
@@ -3517,7 +3524,16 @@ function uebenRowHtml(s){
   const btn=(val,label,on,off)=>`<button class="ueb-pill" onclick="setUeben('${esc(s.id)}','${val}')" style="border:1px solid ${my===val?on:'#d5dbe3'};background:${my===val?on:'transparent'};color:${my===val?'#fff':'#777'};font-weight:${my===val?'700':'500'}">${label}</button>`;
   let h=`<div class="ueb-row">${btn('kann','✅ kann ich','#27ae60')}${btn('hilfe','🆘 Hilfe','#e67e22')}`;
   if(uebenLeitung()){ const c=uebenCounts(s.id); if(c.kann||c.hilfe) h+=`<span onclick="showUebenDetail('${esc(s.id)}')" style="font-size:.68rem;color:#888;cursor:pointer;text-decoration:underline dotted" title="Wer? (antippen)">${c.kann?'✅ '+c.kann:''}${c.kann&&c.hilfe?' · ':''}${c.hilfe?'<b style="color:#e67e22">🆘 '+c.hilfe+'</b>':''}</span>`; }
-  return h+'</div>';
+  // Wackler: Chorleitung markiert (alle sehen es); gemeldete Stellen der Mitglieder sieht die Leitung
+  const w=wackler[s.id];
+  if(uebenLeitung()){
+    h+=`<button class="ueb-pill" onclick="setWackler('${esc(s.id)}')" title="Als wackelig markieren – alle sehen es in der App und auf der Übe-Seite" style="border:1px solid ${w?'#d35400':'#d5dbe3'};background:${w?'#d35400':'transparent'};color:${w?'#fff':'#777'};font-weight:${w?'700':'500'}">🔶 wackelt</button>`;
+    const ue=uebeIdOf(s), mel=ue&&wacklerMeldungen[ue]?Object.keys(wacklerMeldungen[ue]).length:0;
+    if(mel) h+=`<span onclick="showWacklerMeldungen('${esc(s.id)}')" style="font-size:.68rem;color:#c0392b;cursor:pointer;text-decoration:underline dotted" title="Gemeldete Stellen (antippen)">📍 ${mel} Stelle${mel>1?'n':''}</span>`;
+  }
+  h+='</div>';
+  if(w) h+=`<div style="font-size:.74rem;color:#b34700;background:#fff3e6;border:1px solid #f5c99a;border-radius:7px;padding:3px 8px;margin-top:4px">🔶 Wackelt noch – bitte üben${w.text?': <b>'+esc(w.text)+'</b>':''}</div>`;
+  return h;
 }
 async function setUeben(id,val){
   if(!currentUser) return;
@@ -3528,7 +3544,17 @@ async function setUeben(id,val){
   else { uebenStatus[id][uid]=val; dbPut('ueben/'+encodeURIComponent(id)+'/'+uid, val).catch(e=>console.warn(e)); }
   renderLieder();
 }
-function uebenSummaryHtml(){
+function uebenSummaryHtml(){ return wacklerSummaryHtml()+uebenHilfeSummaryHtml(); }
+// Für alle: Lieder, die laut Chorleitung noch wackeln
+function wacklerSummaryHtml(){
+  if(!currentUser || liederView==='archiv') return '';
+  const rows=[];
+  (D&&D.seasons||[]).forEach(se=>(se.songs||[]).forEach(s=>{ if(s.archived) return; const w=wackler[s.id]; if(w) rows.push({n:s.name,t:w.text||'',ts:w.ts||0}); }));
+  if(!rows.length) return '';
+  rows.sort((a,b)=>b.ts-a.ts);
+  return `<div style="background:#fff3e6;border:1px solid #f5c99a;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:.82rem"><strong style="color:#b34700">🔶 Das wackelt noch – bitte üben:</strong> ${rows.map(r=>`<span style="display:inline-block;margin:2px 8px 0 0">${esc(r.n)}${r.t?' <span style="color:#8a5a2b">('+esc(r.t)+')</span>':''}</span>`).join('')}</div>`;
+}
+function uebenHilfeSummaryHtml(){
   // Nur für den Admin, in der Admin-Ansicht UND bei eingeschaltetem Bearbeiten-Modus (nicht für Mitglieder mit Einzelrechten)
   if(!(canPin()&&adminMode&&editMode) || liederView==='archiv') return '';
   const rows=[];
@@ -3547,6 +3573,75 @@ function showUebenDetail(id){
     return Object.keys(by).sort().map(v=>'  '+v+': '+by[v].sort().join(', ')).join('\n')||'  –';
   };
   alert('„'+(song?song.name:'Lied')+'"\n\n🆘 Brauchen Hilfe:\n'+grp('hilfe')+'\n\n✅ Können es:\n'+grp('kann'));
+}
+
+// ===== WACKLER: Chorleitung markiert wackelige Lieder (alle sehen es), Mitglieder melden Stellen auf der Übe-Seite =====
+// Daten: wackler/<songId> = {text, uebe, ts, von} (lesen alle, schreiben Leitung)
+//        wacklerMeldungen/<uebeId>/<uid> = {takte, stimme, ts} (schreibt das Mitglied auf der Übe-Seite, lesen nur Leitung)
+let wackler={}, wacklerMeldungen={};
+async function loadWackler(){ const d=await dbGet('wackler',{}); if(d!==undefined) wackler=d||{}; }
+async function loadWacklerMeldungen(){ try{ const d=await dbGet('wacklerMeldungen',{}); if(d!==undefined) wacklerMeldungen=d||{}; }catch(e){} }
+// Übe-Seiten-Kennung aus dem 🎤-Link, z. B. https://doelaudate.github.io/ueben/gaudete.html -> gaudete
+function uebeIdOf(s){ const m=String((s&&s.uebe)||'').match(/\/ueben\/([^\/?#]+)\.html/); return m?decodeURIComponent(m[1]):''; }
+async function setWackler(id){
+  if(!uebenLeitung()) return;
+  const song=findSongById(id); if(!song) return;
+  if(wackler[id]){
+    if(!confirm('„'+song.name+'“ nicht mehr als wackelig markieren?')) return;
+    delete wackler[id]; await dbDel('wackler/'+encodeURIComponent(id)).catch(e=>console.warn(e));
+  } else {
+    const t=prompt('Was wackelt bei „'+song.name+'“?\n(z. B. „T. 12–16 Alt“ – leer lassen = ganzes Lied)','');
+    if(t===null) return;
+    const p=currentUserProfile||{};
+    const o={text:t.trim().slice(0,120), uebe:uebeIdOf(song), ts:Date.now(), von:((p.vorname||'')+' '+(p.nachname||'')).trim()||p.username||''};
+    wackler[id]=o; await dbPut('wackler/'+encodeURIComponent(id), o).catch(e=>console.warn(e));
+  }
+  renderLieder();
+}
+function _uebeNameOf(uid){ const m=_matchMemberByProfile(uid,''); const p=userprofilesCache&&userprofilesCache[uid]; return m?(shortName(m.vorname,m.nachname)||memberName(m)):(p?((p.vorname||'')+' '+(p.nachname||'')).trim()||p.username||'?':'?'); }
+function _uebeVoiceOf(uid){ const m=_matchMemberByProfile(uid,''); return (m&&m.stimme)||''; }
+function showWacklerMeldungen(id){
+  if(!uebenLeitung()) return;
+  const song=findSongById(id); const ue=uebeIdOf(song); const o=(ue&&wacklerMeldungen[ue])||{};
+  const rows=Object.entries(o).map(([uid,r])=>'  • '+_uebeNameOf(uid)+(_uebeVoiceOf(uid)?' ('+_uebeVoiceOf(uid)+')':'')+': '+(r.takte?'Takt '+r.takte:'ganzes Lied')+(r.stimme?' – '+r.stimme:'')+(r.ts?' · '+new Date(r.ts).toLocaleDateString('de-DE'):''));
+  alert('„'+(song?song.name:'Lied')+'“ – gemeldete Stellen:\n\n'+(rows.join('\n')||'  –'));
+}
+
+// ===== ÜBE-STATISTIK (Konsole, nur Admin): wer übt was wie lange =====
+// Daten: uebenutzung/<uid>/<uebeId> = {sek, mal, zuletzt, tage:{JJJJ-MM-TT: sek}} – schreibt die Übe-Seite des angemeldeten Mitglieds
+let uebeStatZeit='30';
+async function renderUebeStat(){
+  const el=document.getElementById('uebestat-box'); if(!el) return;
+  if(!canPin()){ el.innerHTML='<div class="empty">Nur für Admins.</div>'; return; }
+  el.innerHTML='<div style="color:#888;font-size:.85rem">⏳ Lade …</div>';
+  let data={}; try{ data=await dbGet('uebenutzung',{})||{}; }catch(e){ el.innerHTML='<div class="empty">Konnte nicht laden: '+esc(e.message||e)+'</div>'; return; }
+  await loadWacklerMeldungen();
+  if(!userprofilesCache||!Object.keys(userprofilesCache).length){ try{ userprofilesCache=await loadUserProfiles()||{}; }catch(e){} }
+  // Liednamen je Übe-Seite aus der Liederliste
+  const liedName={}; (D&&D.seasons||[]).forEach(se=>(se.songs||[]).forEach(s=>{ const u=uebeIdOf(s); if(u&&!liedName[u]) liedName[u]=s.name; }));
+  const nameLied=u=>liedName[u]||u;
+  const tage=uebeStatZeit==='alle'?null:+uebeStatZeit; const ab=tage?new Date(Date.now()-tage*864e5).toISOString().slice(0,10):'';
+  const sekIn=r=>{ if(!tage) return r.sek||0; let s=0; Object.entries(r.tage||{}).forEach(([d,v])=>{ if(d>=ab) s+=v||0; }); return s; };
+  const fmtMin=s=>s<60?(s?'<1':'0'):Math.round(s/60)+'';
+  const pers=[]; const lied={};
+  Object.entries(data).forEach(([uid,songs])=>{
+    let sum=0, last=0; const list=[];
+    Object.entries(songs||{}).forEach(([ue,r])=>{ const s=sekIn(r||{}); if(s>0){ sum+=s; list.push([ue,s]); (lied[ue]=lied[ue]||{sek:0,n:0}).sek+=s; lied[ue].n++; } last=Math.max(last,(r&&r.zuletzt)||0); });
+    if(sum>0||!tage) pers.push({uid,name:_uebeNameOf(uid),stimme:_uebeVoiceOf(uid),sum,last,list:list.sort((a,b)=>b[1]-a[1])});
+  });
+  pers.sort((a,b)=>b.sum-a.sum||a.name.localeCompare(b.name,'de'));
+  const sel=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">${[['7','7 Tage'],['30','30 Tage'],['90','3 Monate'],['alle','gesamt']].map(([v,l])=>`<button class="btn btn-sm" style="${uebeStatZeit===v?'background:#2563b5;color:#fff':'background:#eef1f5;color:#1d4e96'}" onclick="uebeStatZeit='${v}';renderUebeStat()">${l}</button>`).join('')}</div>`;
+  const liedRows=Object.entries(lied).sort((a,b)=>b[1].sek-a[1].sek).map(([u,v])=>`<tr><td>${esc(nameLied(u))}</td><td style="text-align:right">${fmtMin(v.sek)} min</td><td style="text-align:right">${v.n}</td></tr>`).join('');
+  const persRows=pers.map(p=>`<tr><td><strong>${esc(p.name)}</strong>${p.stimme?' <span style="color:#888;font-size:.75rem">'+esc(p.stimme)+'</span>':''}</td><td style="text-align:right;white-space:nowrap">${fmtMin(p.sum)} min</td><td style="font-size:.78rem;color:#555">${p.list.map(([u,s])=>esc(nameLied(u))+' '+fmtMin(s)+'′').join(' · ')||'–'}</td><td style="font-size:.75rem;color:#888;white-space:nowrap">${p.last?new Date(p.last).toLocaleDateString('de-DE'):'–'}</td></tr>`).join('');
+  const mel=[]; Object.entries(wacklerMeldungen||{}).forEach(([u,o])=>Object.entries(o||{}).forEach(([uid,r])=>mel.push({lied:nameLied(u),name:_uebeNameOf(uid),stimme:_uebeVoiceOf(uid),takte:r.takte||'',ts:r.ts||0})));
+  mel.sort((a,b)=>b.ts-a.ts);
+  const melRows=mel.map(m=>`<tr><td>${esc(m.lied)}</td><td>${m.takte?'Takt '+esc(m.takte):'ganzes Lied'}</td><td>${esc(m.name)}${m.stimme?' <span style="color:#888;font-size:.75rem">'+esc(m.stimme)+'</span>':''}</td><td style="font-size:.75rem;color:#888">${m.ts?new Date(m.ts).toLocaleDateString('de-DE'):''}</td></tr>`).join('');
+  const tb='width:100%;border-collapse:collapse;font-size:.82rem';
+  el.innerHTML=sel+
+    `<div style="font-weight:600;margin:6px 0">Nach Liedern</div>`+(liedRows?`<table class="tbl" style="${tb}"><tr><th style="text-align:left">Lied</th><th style="text-align:right">Übezeit</th><th style="text-align:right">Personen</th></tr>${liedRows}</table>`:'<div class="empty">Noch keine Übezeit in diesem Zeitraum.</div>')+
+    `<div style="font-weight:600;margin:14px 0 6px">Nach Personen</div>`+(persRows?`<table class="tbl" style="${tb}"><tr><th style="text-align:left">Name</th><th style="text-align:right">Übezeit</th><th style="text-align:left">Lieder</th><th>zuletzt</th></tr>${persRows}</table>`:'<div class="empty">–</div>')+
+    `<div style="font-weight:600;margin:14px 0 6px">📍 Gemeldete wackelige Stellen</div>`+(melRows?`<table class="tbl" style="${tb}"><tr><th style="text-align:left">Lied</th><th style="text-align:left">Stelle</th><th style="text-align:left">Wer</th><th></th></tr>${melRows}</table>`:'<div class="empty">Keine Meldungen.</div>')+
+    `<div style="font-size:.72rem;color:#999;margin-top:12px">Gezählt wird nur, wer in der App angemeldet ist und auf der Übe-Seite tatsächlich abspielt (Gesang oder Klavier). Die Mitglieder sehen auf der Übe-Seite einen Hinweis darauf.</div>`;
 }
 
 // ===== HÖRBEISPIELE (mehrere Aufnahmen/Links pro Stimme + Übungsvideos) =====
@@ -5990,6 +6085,7 @@ function konsoleNav(id){
     }
   }catch(e){}
   if(id==='gast') renderGastAdmin();
+  if(id==='uebestat') renderUebeStat();
   if(id==='organigramm') renderOrgAdmin();
   if(id==='saisons') renderSaisonAdmin();
   if(id==='datenpflege') renderDatenpflege();
@@ -9795,6 +9891,8 @@ async function _loadAllImpl(){
     dbGet('settings/rueckblick',null).then(s=>{ if(s!==undefined) rueckblickSetting=s; }),
     dbGet('organigramm',null).then(o=>{ if(o!==undefined) organigramm=o; }),
     loadUeben(),
+    loadWackler(),
+    loadWacklerMeldungen(),
     loadProbenotizen(),
     loadAppSettings(),
     loadUserProfiles().then(p=>{ userprofilesCache=p||{}; }).catch(()=>{})
