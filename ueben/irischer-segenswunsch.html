@@ -115,7 +115,6 @@ body.has-lyr .lyr{display:block}
   <div class="sub">Entwurf: von Hand aus dem Notenblatt abgelesen – 4 Strophen mit Refrain · Stimmcoach zum Üben</div>
   <div class="sub" id="memBadge" style="display:none">🔒 Mitgliederfassung mit Liedtext</div>
   <div class="wackhint" id="wackHint" style="display:none"></div>
-  <div class="sub" id="useNote" style="display:none">📊 Deine Übezeit wird für die Chorleitung gezählt.</div>
 </div>
 
 <div class="mixer">
@@ -668,7 +667,7 @@ async function useInit(u,db,id){
   // bisherigen Stand laden (fuer Summen); Fehler (z. B. offline) -> bei 0 anfangen, beim naechsten Mal korrigiert der Server-Stand nichts kaputt
   try{ const r=await fetch(db+'/uebenutzung/'+u.uid+'/'+encodeURIComponent(id)+'.json?auth='+tok,{cache:'no-store'}); if(r.ok) useRec=await r.json(); }catch(e){}
   useRec=useRec||{sek:0,mal:0,tage:{}}; useRec.tage=useRec.tage||{};
-  const n=document.getElementById('useNote'); if(n) n.style.display='';
+  
   // Wackler: Chorleitung hat dieses Lied als wackelig markiert?
   try{ const r=await fetch(db+'/wackler.json?auth='+tok,{cache:'no-store'}); if(r.ok){ const w=await r.json()||{}; const e=Object.values(w).find(x=>x&&x.uebe===id);
     if(e){ const el=document.getElementById('wackHint'); el.textContent='🔶 Chorleitung: wackelt noch – bitte üben'+(e.text?': '+e.text:''); el.style.display=''; } } }catch(e){}
