@@ -544,6 +544,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .set-seg{display:flex;gap:6px;flex-wrap:wrap}
 .set-btnrow{display:flex;gap:8px;flex-wrap:wrap}
 details.set-faq{border-top:1px solid var(--line);padding:10px 0}
+.hb-kat{font-size:.78rem;font-weight:700;color:var(--primary);text-transform:none;margin:14px 0 2px;letter-spacing:.02em}
 details.set-faq summary{cursor:pointer;font-weight:600;font-size:.88rem;color:var(--navy)}
 details.set-faq div{font-size:.84rem;color:#555;line-height:1.5;margin-top:6px}
 /* Persönliche Anzeige-Optionen */
@@ -1863,13 +1864,59 @@ html.dark a:focus-visible,html.dark button:focus-visible{outline-color:rgba(120,
       <button class="btn btn-primary" onclick="installPWA()">📲 Installieren / Anleitung</button>
       <div id="es-installed" style="font-size:.8rem;color:#27ae60;margin-top:8px"></div>
     </div>
-    <div class="card">
-      <div class="card-title">💡 Kurz erklärt</div>
-      <details class="set-faq"><summary>Wie sage ich zu einem Termin zu oder ab?</summary><div>Auf der Startseite bei „Nächste Termine" oder unter <strong>Termine</strong> auf ✅ Komme, ❌ Komme nicht oder ❓ Vielleicht tippen. Du kannst deine Antwort jederzeit ändern.</div></details>
-      <details class="set-faq"><summary>Wie melde ich mich von einer Probe ab?</summary><div>Startseite → <strong>Abmelden</strong> (oder bei „Nächste Probe"). Für Urlaub trägst du unter „Abwesenheit" einen Zeitraum ein – dann zählst du automatisch als abwesend.</div></details>
-      <details class="set-faq"><summary>Was bedeuten ✅ „kann ich" und 🆘 „Hilfe" bei den Liedern?</summary><div>Damit zeigst du der Chorleitung, welche Lieder du sicher singst und wo du noch Unterstützung brauchst. Unter „Mein Jahr" siehst du deinen Lern-Stand.</div></details>
-      <details class="set-faq"><summary>Ich bekomme keine Benachrichtigungen</summary><div>Prüfe unter „Mitteilungen", ob sie aktiv sind. Auf dem iPhone muss die App zuerst über „Teilen → Zum Home-Bildschirm" installiert sein. Wurde die Erlaubnis einmal abgelehnt, hilft nur die Einstellung im Browser bzw. Gerät – die Anleitung steht dort.</div></details>
-      <details class="set-faq"><summary>Ich habe mein Passwort vergessen</summary><div>Auf der Anmeldeseite „Passwort vergessen?" antippen – du bekommst einen Link per E-Mail. Alternativ meldet sich die Chorleitung bei dir.</div></details>
+    <div class="card" id="hb-card">
+      <div class="card-title">📖 Handbuch – so funktioniert die App</div>
+      <input id="hb-such" class="fl-input" type="search" placeholder="🔍 Suchen, z. B. „Urlaub“, „Noten“, „Push“" oninput="hbFilter(this.value)" style="margin-bottom:6px">
+      <div id="hb-leer" style="display:none;font-size:.84rem;color:#888;padding:10px 0">Dazu steht noch nichts im Handbuch. Frag gern die Chorleitung – die Kontakte stehen unten.</div>
+
+      <div class="hb-kat">🏠 Start &amp; Zusagen</div>
+      <details class="set-faq"><summary>Was sehe ich auf der Startseite?</summary><div>Oben stehen Ankündigungen der Chorleitung, darunter „Für dich offen“ (Termine, Umfragen und Terminfindungen, auf die du noch nicht geantwortet hast), die nächste Probe mit Ort und Liedern, die nächsten Termine und ggf. der Probe-Rückblick („Was lief gut?“ / „Was wiederholen wir?“). Unter Einstellungen → 🏠 Startseite kannst du einzelne Kacheln ausblenden.</div></details>
+      <details class="set-faq"><summary>Wie sage ich zu einem Termin zu oder ab?</summary><div>Auf der Startseite bei „Für dich offen“ oder unter <strong>Termine</strong> auf ✅ (komme), ❓ (vielleicht) oder ❌ (komme nicht) tippen. Die Schnelltaste <strong>📆 Zu-/Absagen</strong> oben auf der Startseite zeigt alle offenen Termine auf einmal. Du kannst deine Antwort jederzeit ändern. Steht eine Rückmeldefrist dabei, antworte bitte bis dahin.</div></details>
+      <details class="set-faq"><summary>Wie melde ich mich von einer Probe ab?</summary><div>Startseite → Schnelltaste <strong>🙋 Abmelden</strong> → „❌ Für diese Probe abmelden“. Kommst du doch, tippst du dort auf „↩ Doch dabei“.</div></details>
+      <details class="set-faq"><summary>Ich bin länger weg (Urlaub, Krankheit) – was tun?</summary><div><strong>Mehr → 🏖️ Abwesenheit</strong>: Zeitraum „Von“ und „Bis“ eintragen und auf „＋ Eintragen“ tippen. Du zählst dann bei allen Proben und Terminen in dieser Zeit automatisch als „nicht da“ und musst nicht jede Probe einzeln absagen. Im Urlaubskalender darunter siehst du, wer wann weg ist.</div></details>
+      <details class="set-faq"><summary>Was ist „Mein Jahr“?</summary><div>Startseite → <strong>📊 Mein Jahr</strong>: dein persönlicher Überblick – deine Anwesenheit der letzten 12 Monate und dein Lern-Stand bei den Liedern (✅ kann ich / 🆘 Hilfe).</div></details>
+
+      <div class="hb-kat">🎵 Lieder &amp; Noten</div>
+      <details class="set-faq"><summary>Was bedeuten die Zeichen bei den Liedern?</summary><div>📄 Noten öffnen (PDF) · 🎤 Übeseite (Stimmcoach) zum Mitsingen · 🎧 Hörbeispiele und Übungsvideos (blau hinterlegt = es gibt eins für deine Stimme) · 🎼 Starttöne anhören. Der farbige Punkt zeigt, wie lange das Lied nicht mehr geprobt wurde.</div></details>
+      <details class="set-faq"><summary>Was bedeuten ✅ „kann ich“ und 🆘 „Hilfe“?</summary><div>Damit zeigst du der Chorleitung, welche Lieder du sicher singst und wo du noch Unterstützung brauchst. Nochmal antippen nimmt die Auswahl zurück. Deinen Stand siehst du unter „📊 Mein Jahr“.</div></details>
+      <details class="set-faq"><summary>Was heißt „🔶 Wackelt noch – bitte üben“?</summary><div>Die Chorleitung hat das Lied als noch unsicher markiert, oft mit den Takten oder der Stimme, die geübt werden sollen. Der Hinweis steht auch auf der Übeseite des Liedes.</div></details>
+      <details class="set-faq"><summary>Wie bekomme ich alle Noten auf einmal?</summary><div>Unter <strong>Lieder</strong> unten auf <strong>📖 Liederheft als PDF</strong> tippen. Die App setzt die Noten der angezeigten Lieder mit Deckblatt, Inhaltsverzeichnis und Seitenzahlen zu einem Heft zusammen (dauert bis zu einer Minute).</div></details>
+      <details class="set-faq"><summary>Die Noten sehen verschoben oder zu klein aus</summary><div>Die PDF mit zwei Fingern größer ziehen oder das Handy quer halten. Sitzt eine Seite wirklich schief, gib der Chorleitung Bescheid – dann wird die Datei ersetzt.</div></details>
+      <details class="set-faq"><summary>Wie schlage ich ein Lied vor?</summary><div><strong>Lieder → 🎁 Wünsche</strong>: Titel eintragen, Sommer ☀️ oder Winter ❄️ wählen und ggf. „Chorsatz vorhanden“ ankreuzen, dann „🎵 Wunsch einreichen“.</div></details>
+
+      <div class="hb-kat">🎤 Übeseite (Stimmcoach)</div>
+      <details class="set-faq"><summary>Wie übe ich meine Stimme?</summary><div>Bei einem Lied auf <strong>🎤</strong> tippen. Oben deine Stimme wählen und ▶ drücken. Mit „Gesang/Klavier“ schaltest du zwischen gesungenen Chorstimmen und Klavier um. Den Liedtext hörst und siehst du, wenn du in der App angemeldet bist.</div></details>
+      <details class="set-faq"><summary>Kann ich langsamer üben oder eine Stelle wiederholen?</summary><div><strong>Tempo</strong>: unten von 50 % bis 110 % einstellen. <strong>Stelle wiederholen</strong>: am Anfang der Stelle auf die A–B-Taste tippen, am Ende nochmal – der Abschnitt läuft dann in Schleife; nochmal tippen beendet sie. Eine Note im Notenblatt antippen spielt ab dieser Stelle.</div></details>
+      <details class="set-faq"><summary>Wie bekomme ich meinen Anfangston?</summary><div>Die Taste <strong>🎵</strong> (Einsatzton) spielt erst den Akkord, dann den Ton deiner Stimme. Bei den Liedern in der App findest du außerdem 🎼 Starttöne.</div></details>
+      <details class="set-faq"><summary>Nur meine Stimme hören oder sie leiser machen?</summary><div>„🎚 Regler“ antippen: Dort hat jede Stimme einen Lautstärkeregler, <strong>S</strong> (nur diese Stimme) und <strong>M</strong> (stumm). So kannst du z. B. deine eigene Stimme stumm schalten und zu den anderen dazusingen.</div></details>
+      <details class="set-faq"><summary>Noten größer, alle Stimmen oder nur eine Zeile?</summary><div>Mit <strong>A+</strong> und <strong>A−</strong> werden die Noten größer oder kleiner. Im Stimmen-Feld zeigt „Alle Stimmen“ die Partitur. „Notenblatt“ zeigt das ganze Lied und scrollt mit, „Zeile im Spieler“ nur die aktuelle Zeile, „Noten aus“ blendet sie aus.</div></details>
+      <details class="set-faq"><summary>Üben ohne Internet</summary><div>Auf der Übeseite auf <strong>⬇ Offline</strong> tippen („Lied auf diesem Gerät speichern“). Danach funktioniert das Lied auch ohne Netz, z. B. unterwegs.</div></details>
+      <details class="set-faq"><summary>Eine Stelle klappt bei mir nicht – wem sage ich das?</summary><div>Auf der Übeseite <strong>🆘 wackelt</strong> antippen. Hast du vorher mit A–B einen Abschnitt gewählt, werden genau diese Takte gemeldet, sonst der aktuelle Takt. Die Chorleitung sieht deine Meldung. Nochmal antippen nimmt sie zurück.</div></details>
+
+      <div class="hb-kat">📆 Termine, Umfragen &amp; Kalender</div>
+      <details class="set-faq"><summary>Termine im Handy-Kalender haben</summary><div><strong>Termine → 🔄 Kalender abonnieren</strong> (oder Einstellungen → 🔔 Mitteilungen). Einmal einrichten – danach erscheinen alle Proben und Termine automatisch im Kalender und bleiben aktuell. „📥 Als .ics“ lädt dagegen nur einmalig eine Datei herunter.</div></details>
+      <details class="set-faq"><summary>Wo finde ich vergangene Termine?</summary><div>Unter <strong>Termine</strong> oben zwischen „Anstehend“, „Kalender“ und „Vergangen“ wechseln. Mit „🎹 Proben“ / „🎤 Auftritte“ filterst du.</div></details>
+      <details class="set-faq"><summary>Wie stimme ich bei Umfragen und Terminfindungen ab?</summary><div><strong>Mehr → 📊 Umfragen</strong>. Bei Umfragen deine Antwort antippen (manchmal sind mehrere erlaubt). Bei Terminfindungen für jeden Datumsvorschlag ✅ passt, ❓ vielleicht oder ❌ passt nicht wählen – die beste Option wird markiert. Offene Abstimmungen stehen auch auf der Startseite unter „Für dich offen“.</div></details>
+
+      <div class="hb-kat">👥 Chor</div>
+      <details class="set-faq"><summary>Wie erreiche ich andere Mitglieder?</summary><div><strong>Mehr → 👥 Mitglieder</strong>: Dort stehen alle Mitglieder mit Stimme. Über die Symbole kannst du anrufen, per WhatsApp schreiben oder die Adresse in der Navigation öffnen (sofern hinterlegt).</div></details>
+      <details class="set-faq"><summary>Chorkasse, Organigramm, Kommentare</summary><div>Alles unter <strong>Mehr</strong>: 💰 Chorkasse zeigt den Kassenstand und die Buchungen, 🏛️ Organigramm wer im Chor wofür zuständig ist, unter 💬 Kommentare kann jede*r etwas für alle schreiben – allgemein oder zu einem bestimmten Thema.</div></details>
+      <details class="set-faq"><summary>Plakate verteilen – wie geht das?</summary><div><strong>Mehr → 📋 Plakate</strong>: Standort antippen und „Übernehmen“, wenn du dort ein Plakat aufhängst. 🟠 = noch offen, 🟢 = übernommen. Neue Orte trägst du mit „＋ Standort“ ein. Die Liste pflegen alle gemeinsam.</div></details>
+
+      <div class="hb-kat">👤 Mein Konto &amp; Einstellungen</div>
+      <details class="set-faq"><summary>Name, Telefon oder Adresse ändern</summary><div><strong>Mehr → ⚙️ Einstellungen → 👤 Konto</strong>: Anzeigename (erscheint bei Zusagen und Kommentaren) und deine Kontaktdaten. Nur du kannst deinen Eintrag ändern.</div></details>
+      <details class="set-faq"><summary>Passwort ändern oder vergessen</summary><div>Ändern: Einstellungen → 👤 Konto → „🔒 Passwort ändern“. Vergessen: auf der Anmeldeseite „Passwort vergessen?“ antippen – du bekommst einen Link per E-Mail. Klappt das nicht, hilft die Chorleitung.</div></details>
+      <details class="set-faq"><summary>Wie lege ich ein Konto an?</summary><div>Auf der Anmeldeseite „Registrieren“ wählen. Wichtig: die E-Mail-Adresse verwenden, die in der Mitgliederliste des Chors hinterlegt ist – sonst wird das Konto nicht angenommen. Passwort mindestens 8 Zeichen.</div></details>
+      <details class="set-faq"><summary>Schrift größer, dunkles Design</summary><div>Einstellungen → <strong>🎨 Darstellung</strong>: Schriftgröße (Normal, Groß, Sehr groß), Design (Hell, Dunkel, Automatisch), kompakte Ansicht und weniger Bewegung.</div></details>
+      <details class="set-faq"><summary>Mit welcher Seite startet die App?</summary><div>Einstellungen → <strong>🏠 Startseite</strong>: Startseite wählen (Start, Lieder, Proben oder Termine) und Kacheln ein- oder ausblenden.</div></details>
+      <details class="set-faq"><summary>Meine gespeicherten Daten ansehen</summary><div>Einstellungen → 👤 Konto → „⬇️ Meine Daten herunterladen“: Du bekommst alle Daten, die die App zu dir gespeichert hat, als Datei.</div></details>
+
+      <div class="hb-kat">🔔 Benachrichtigungen &amp; App</div>
+      <details class="set-faq"><summary>Push-Benachrichtigungen einschalten</summary><div>Einstellungen → <strong>🔔 Mitteilungen</strong> → „Benachrichtigungen aktivieren“ und erlauben. Darunter wählst du, wobei du benachrichtigt wirst (Termine, Proben &amp; Absagen, Liedwünsche, Kommentare, Umfragen, Ankündigungen), dann „💾 Speichern“. Mit „🧪 Test an mich“ prüfst du, ob es ankommt.</div></details>
+      <details class="set-faq"><summary>Ich bekomme keine Benachrichtigungen</summary><div>Prüfe unter „Mitteilungen“, ob sie aktiv sind, und schick dir einen Test. Auf dem <strong>iPhone</strong> funktioniert Push nur, wenn die App über „Teilen → Zum Home-Bildschirm“ installiert wurde und von dort geöffnet wird. Wurde die Erlaubnis einmal abgelehnt, muss sie in den Einstellungen des Browsers bzw. Handys wieder erlaubt werden.</div></details>
+      <details class="set-faq"><summary>Die App aufs Handy holen (installieren)</summary><div>Ganz oben in diesem Reiter auf „📲 Installieren / Anleitung“ tippen. <strong>iPhone</strong>: in Safari öffnen → Teilen-Symbol → „Zum Home-Bildschirm“. <strong>Android</strong>: in Chrome das Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Danach startet die App wie eine normale App.</div></details>
+      <details class="set-faq"><summary>Etwas wirkt veraltet oder hängt</summary><div>Weiter unten in diesem Reiter auf „🔄 App neu laden &amp; Speicher leeren“ tippen. Du bleibst dabei angemeldet. Hilft das nicht: App ganz schließen und neu öffnen.</div></details>
+      <details class="set-faq"><summary>Funktioniert die App ohne Internet?</summary><div>Teilweise: Zuletzt geladene Inhalte bleiben sichtbar, die App zeigt dann einen Offline-Hinweis mit Stand. Zusagen und Änderungen brauchen Internet. Übeseiten kannst du gezielt fürs Offline-Üben speichern (siehe „Üben ohne Internet“).</div></details>
     </div>
     <div class="card" id="es-contact-card" style="display:none">
       <div class="card-title">📞 Fragen?</div>
@@ -1910,6 +1957,7 @@ html.dark a:focus-visible,html.dark button:focus-visible{outline-color:rgba(120,
       <button class="sheet-link" onclick="bnavMore('umfragen')"><span class="si">📊</span>Umfragen</button>
       <button class="sheet-link" onclick="bnavMore('plakate')"><span class="si">📋</span>Plakate</button>
       <button class="sheet-link" onclick="bnavMore('kommentare')"><span class="si">💬</span>Kommentare</button>
+      <button class="sheet-link" onclick="openHilfe()"><span class="si">❓</span>Hilfe</button>
     </div>
     <div class="sheet-label sheet-user" style="display:none">👤 Ich</div>
     <div class="sheet-grid">
@@ -2529,6 +2577,20 @@ function applyHomePref(){
   try{ if(sessionStorage.getItem('chor_home_done')) return; sessionStorage.setItem('chor_home_done','1'); }catch(e){}
   const h=getPrefs().home; if(h && h!=='start') showPageByName(h);
 }
+// Handbuch-Suche: Fragen filtern, Treffer aufklappen, leere Themen ausblenden
+function hbFilter(q){
+  const box=document.getElementById('hb-card'); if(!box) return;
+  const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+  const words=norm(q).split(/\s+/).filter(Boolean); let hits=0;
+  // Suchtext je Frage = Thema + Frage + Antwort; erst alle Wörter, sonst wenigstens eins
+  const items=[]; let kat=''; [...box.children].forEach(n=>{ if(n.classList.contains('hb-kat')) kat=n.textContent; else if(n.matches('details.set-faq')) items.push({d:n,t:norm(kat+' '+n.textContent)}); });
+  const score=it=>words.filter(w=>it.t.includes(w)).length;
+  const need=!words.length?0:(items.some(it=>score(it)===words.length)?words.length:1);
+  items.forEach(it=>{ const ok=!words.length||score(it)>=need; it.d.style.display=ok?'':'none'; if(ok) hits++; it.d.open=!!words.length&&ok&&hits<=3; });
+  box.querySelectorAll('.hb-kat').forEach(k=>{ let n=k.nextElementSibling, any=false; while(n&&!n.classList.contains('hb-kat')){ if(n.tagName==='DETAILS'&&n.style.display!=='none') any=true; n=n.nextElementSibling; } k.style.display=any?'':'none'; });
+  const leer=document.getElementById('hb-leer'); if(leer) leer.style.display=hits?'none':'';
+}
+function openHilfe(){ closeMoreSheet(); showPage('einstellungen'); esNav('hilfe'); setTimeout(()=>{ const c=document.getElementById('hb-card'); if(c) c.scrollIntoView({block:'start'}); },60); }
 function esNav(id){
   document.querySelectorAll('#set-tabs .stab').forEach(b=>b.classList.toggle('active', b.getAttribute('data-es')===id));
   document.querySelectorAll('#p-einstellungen .set-pane').forEach(p=>p.classList.toggle('active', p.id==='es-'+id));
@@ -9980,6 +10042,17 @@ if('serviceWorker' in navigator){
     });
   }).catch(function(e){ console.warn('SW error',e); });
 }
+</script>
+<!-- To-do-Link ins Cockpit: nur für Admins sichtbar (= Martin), Ziel ist zusätzlich login-geschützt -->
+<a id="mw-todo-link" href="https://mw-cockpit.web.app/#todos" target="_blank" rel="noopener" title="Meine To-dos" aria-label="Meine To-dos" hidden style="position:fixed;left:12px;bottom:84px;z-index:2147483000;width:42px;height:42px;border-radius:50%;background:#1f2937;color:#fff;align-items:center;justify-content:center;font-size:20px;line-height:1;text-decoration:none;box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:.9">✅</a>
+<script>
+(function(){
+  var a=document.getElementById('mw-todo-link'); if(!a) return;
+  setInterval(function(){
+    var ok=false; try{ ok = typeof currentUserProfile!=='undefined' && !!currentUserProfile && currentUserProfile.isAdmin===true; }catch(e){}
+    if(a.hidden===ok){ a.hidden=!ok; a.style.display=ok?'flex':'none'; }
+  },2000);
+})();
 </script>
 </body>
 </html>
