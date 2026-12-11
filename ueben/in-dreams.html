@@ -220,7 +220,7 @@ function waitFor(cond,ms){ return new Promise(ok=>{ const t0=performance.now(); 
 let audGen=0;
 async function audioPlay(){
   ensureAudio(); const els=Object.values(AUD); const gen=++audGen; const btn=document.getElementById('playBtn');
-  els.forEach(el=>{ el.playbackRate=tempo; });
+  els.forEach(el=>{ el.playbackRate=tempo; el._d=[]; el._nudge=0; });
   // Erstes Abspielen: Spuren sind noch nicht geladen. Im Tipp stumm anstossen (iPhone erlaubt Abspielen nur im Tipp),
   // warten bis ALLE geladen sind, dann gemeinsam an derselben Stelle starten -> kein Versatz zwischen den Stimmen.
   if(!els.every(el=>el.readyState>=3)){
@@ -234,14 +234,21 @@ async function audioPlay(){
   syncUntil=performance.now()+3000; // in den ersten Sekunden besonders genau nachziehen
 }
 function audioPause(){ audGen++; Object.values(AUD).forEach(el=>el.pause()); }
-// Spuren gemeinsam halten: kleine Abweichung -> Tempo der Spur kurz um wenige Prozent anpassen (unhoerbar, kein Knacken),
-// grosse Abweichung (> 0,25 s, z. B. wenn eine Spur auf dem iPhone spaeter startet) -> einmal hart nachziehen.
+// Spuren gemeinsam halten. Android-Chrome meldet die Abspielposition je Spur ungenau (springt um einige Hundertstel) –
+// frueher wurde bei jeder scheinbaren Abweichung das Tempo der Spur verstellt, und jede Verstellung knackt dort hoerbar.
+// Jetzt: Abweichung als Median der letzten Messungen (glaettet das Zittern), erst ab 0,06 s eingreifen, dann EINMAL
+// fuer kurze Zeit 3 % schneller/langsamer und zurueck (2 Aenderungen statt dauernd); > 0,3 s -> einmal hart nachziehen.
 let lastSync=0, syncUntil=0;
-function audioSync(){ const nw=performance.now(); if(nw-lastSync<(nw<syncUntil?100:250)) return; lastSync=nw;
+function audioSync(){ const nw=performance.now(); if(nw-lastSync<(nw<syncUntil?120:250)) return; lastSync=nw;
   if(!audRef||audRef.paused||audRef.seeking) return; const t=audRef.currentTime;
-  Object.values(AUD).forEach(el=>{ if(el===audRef||el.seeking||el.readyState<3) return; const diff=el.currentTime-t;   // waehrend Laden/Springen nicht eingreifen
-    if(Math.abs(diff)>0.25){ if(nw-(el._hs||0)<1500) return; el._hs=nw; try{ el.currentTime=t+0.05*tempo; }catch(e){} el.playbackRate=tempo; }
-    else if(Math.abs(diff)>0.015){ el.playbackRate=tempo*(1-Math.max(-0.06,Math.min(0.06,diff*1.5))); }
+  Object.values(AUD).forEach(el=>{
+    if(el===audRef) return;
+    if(el.seeking||el.readyState<3){ el._d=[]; return; }   // waehrend Laden/Springen nicht eingreifen
+    if(el._nudge){ if(nw<el._nudge) return; el._nudge=0; el._d=[]; if(el.playbackRate!==tempo) el.playbackRate=tempo; return; }
+    const h=el._d||(el._d=[]); h.push(el.currentTime-t); if(h.length>7) h.shift(); if(h.length<5) return;
+    const diff=[...h].sort((a,b)=>a-b)[h.length>>1];
+    if(Math.abs(diff)>0.3){ if(nw-(el._hs||0)<3000) return; el._hs=nw; el._d=[]; try{ el.currentTime=t+0.05*tempo; }catch(e){} if(el.playbackRate!==tempo) el.playbackRate=tempo; }
+    else if(Math.abs(diff)>0.06){ el.playbackRate=tempo*(diff>0?0.97:1.03); el._nudge=nw+Math.min(3000,Math.abs(diff)/(0.03*tempo)*1000); el._d=[]; }
     else if(el.playbackRate!==tempo) el.playbackRate=tempo; });
 }
 function anySolo(){ return SONG.voices.some(v=>VC[v.key].solo); }
