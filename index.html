@@ -7278,15 +7278,30 @@ function exportAlleTermineICS(){
   const evts = (upcoming.length ? upcoming : termine).map(terminToVEVENT);
   downloadICS(buildICS(evts), 'chor-doelau-termine-'+today+'.ics');
 }
-// Kalender-Abo: eine feste Adresse mit Geheimnis im Link (Kalender-Apps können sich nicht einloggen)
-const ICS_FEED_URL = 'https://europe-west1-chor-doelau.cloudfunctions.net/icsFeed?key=bcf9a94bd6969beebfc1b015fe6f3d2b64add20383d415e8';
-function openICSAbo(){
-  const inp=document.getElementById('ics-abo-link'); if(inp) inp.value=ICS_FEED_URL;
+// Kalender-Abo: eine feste Adresse mit Geheimnis im Link (Kalender-Apps können sich nicht einloggen).
+// Das Geheimnis steht NICHT im Code (der ist öffentlich), sondern in /settings/kalenderabo/key –
+// nur angemeldete Mitglieder können es lesen. Erneuern: dort neuen Wert eintragen (alte Abos enden dann).
+const ICS_FEED_BASE = 'https://europe-west1-chor-doelau.cloudfunctions.net/icsFeed';
+let ICS_FEED_URL = '';
+async function loadICSFeedUrl(){
+  if(ICS_FEED_URL) return ICS_FEED_URL;
+  const k = await dbGet('settings/kalenderabo/key', '');
+  if(typeof k==='string' && k.length>=32) ICS_FEED_URL = ICS_FEED_BASE+'?key='+encodeURIComponent(k);
+  return ICS_FEED_URL;
+}
+async function openICSAbo(){
+  const inp=document.getElementById('ics-abo-link');
   const r=document.getElementById('ics-abo-result'); if(r) r.textContent='';
   document.getElementById('modal-ics-abo').classList.add('open');
+  if(inp) inp.value = ICS_FEED_URL || 'Wird geladen…';
+  const url = await loadICSFeedUrl();
+  if(inp) inp.value = url || '';
+  if(!url && r){ r.style.color='#e74c3c'; r.textContent='❌ Abo-Adresse konnte nicht geladen werden (bitte angemeldet sein und neu versuchen).'; }
 }
 async function copyICSLink(){
   const r=document.getElementById('ics-abo-result');
+  if(!ICS_FEED_URL) await loadICSFeedUrl();
+  if(!ICS_FEED_URL) return;
   try{
     await navigator.clipboard.writeText(ICS_FEED_URL);
     if(r){ r.style.color='#27ae60'; r.textContent='✅ Link kopiert – jetzt in der Kalender-App einfügen.'; }
@@ -7296,6 +7311,7 @@ async function copyICSLink(){
   }
 }
 function openICSWebcal(){
+  if(!ICS_FEED_URL) return;
   window.location.href = ICS_FEED_URL.replace(/^https:/,'webcal:');
 }
 
