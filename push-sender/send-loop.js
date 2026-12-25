@@ -73,13 +73,16 @@ async function sendOnce(onlyStale){
   }
 }
 
-function dateInDays(n){ const d=new Date(); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function dateInDays(n){ const heute=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin'}).format(new Date()); const d=new Date(heute+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
 function fmtDE(iso){ if(!iso) return ''; const p=iso.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
 
 async function sendReminders(){
   const settings = (await jget('/settings/push')) || {};
   const days = parseInt(settings.remindDays) || 0;
   if (!days) { console.log('Erinnerungen: in der App ausgeschaltet (Vorlauf = aus).'); return; }
+  // Nachtruhe: Erinnerungen nur zwischen 8 und 22 Uhr deutscher Zeit (der Lauf startet auch nachts)
+  const stunde = parseInt(new Intl.DateTimeFormat('de-DE',{hour:'numeric',hourCycle:'h23',timeZone:'Europe/Berlin'}).format(new Date()));
+  if (stunde < 8 || stunde >= 22) { console.log('Erinnerungen: Nachtruhe ('+stunde+' Uhr), nächster Lauf holt nach.'); return; }
   const target = dateInDays(days);
   const subs = (await jget('/pushsubs')) || {};
   const allSubs = Object.entries(subs);
