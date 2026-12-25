@@ -6636,17 +6636,18 @@ async function doRegister() {
     // Mitglieder-Eintrag sicherstellen: passenden verknüpfen oder neu anlegen
     try{
       const mr=await dbFetch(DB+'/mitglieder.json'); let liste=mr.ok?await mr.json():null; liste=Array.isArray(liste)?liste:[];
-      const mi=liste.findIndex(m=>
+      const mi=liste.findIndex(m=> m && (
         (m.email&&m.email.toLowerCase()===email) ||
         (vorname&&nachname&&_norm(m.vorname)===_norm(vorname)&&_norm(m.nachname)===_norm(nachname)) ||
-        (username&&m.username&&_norm(m.username)===_norm(username)) );
+        (username&&m.username&&_norm(m.username)===_norm(username)) ));
       if(mi>=0){
         if(!liste[mi].uid){ await dbFetch(DB+'/mitglieder/'+mi+'/uid.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(uid)}); }
       } else {
-        const maxNr=liste.reduce((mx,x)=>Math.max(mx,parseInt(x.nr)||0),0);
+        const maxNr=liste.reduce((mx,x)=>Math.max(mx,parseInt(x&&x.nr)||0),0);
         const newId='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
         liste.push({ id:newId, nr:maxNr+1, uid:uid, beigetreten:localToday(), vorname, nachname, geburtstag, email, handy:'', telefon:'', adresse:'', plz:'', stimme:'', username });
-        await dbFetch(DB+'/mitglieder.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(liste)});
+        // Nur den neuen Eintrag anhängen (DB-Regel erlaubt Mitgliedern kein Überschreiben der ganzen Liste)
+        await dbFetch(DB+'/mitglieder/'+(liste.length-1)+'.json',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(liste[liste.length-1])});
       }
     }catch(e){ console.warn('Mitglied-Anlage', e); }
 
