@@ -79,10 +79,11 @@ function fmtDE(iso){ if(!iso) return ''; const p=iso.split('-'); return p[2]+'.'
 async function sendReminders(){
   const settings = (await jget('/settings/push')) || {};
   const days = parseInt(settings.remindDays) || 0;
-  if (!days) return;
+  if (!days) { console.log('Erinnerungen: in der App ausgeschaltet (Vorlauf = aus).'); return; }
   const target = dateInDays(days);
   const subs = (await jget('/pushsubs')) || {};
   const allSubs = Object.entries(subs);
+  console.log('Erinnerungen: '+days+' Tag(e) vorher, '+allSubs.length+' Push-Abos lesbar.');
   if (!allSubs.length) return;
   const sent = (await jget('/reminders-sent')) || {};
   const wann = days===1 ? 'morgen' : 'in '+days+' Tagen';
@@ -102,6 +103,7 @@ async function sendReminders(){
 (async () => {
   await botLogin();
   await loadAdmins();
+  console.log('Push-Abos lesbar:', Object.keys((await jget('/pushsubs')) || {}).length);
   // Sofort-Versand macht die HTTP-Funktion 'pushNow' (Client-Aufruf). Die Warteschlange ist nur
   // Fallback, falls der Direkt-Aufruf scheitert; dieser Cron-Lauf holt solche Einträge nach.
   try { await sendReminders(); } catch (e) { console.error('Reminder-Fehler:', e.message); }
